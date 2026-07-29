@@ -1,0 +1,1 @@
+UPDATE public.projects SET description = 'Plant and maintain 25,000 native trees across Gurugram municipal corridors and open lands over 18 months.' WHERE id = 'ca0c8cbd-13bb-4efa-ba5a-652fc1a65a77';

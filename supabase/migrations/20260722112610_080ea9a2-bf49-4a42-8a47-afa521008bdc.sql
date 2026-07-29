@@ -1,0 +1,1 @@
+ALTER TYPE public.haryana_district ADD VALUE IF NOT EXISTS 'Hansi' BEFORE 'Hisar';
