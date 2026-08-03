@@ -1,14 +1,33 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, FolderKanban, Archive, Bell, LogOut, Leaf, Plus, ClipboardCheck } from "lucide-react";
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, SidebarFooter, useSidebar,
+  LayoutDashboard,
+  FolderKanban,
+  Archive,
+  Bell,
+  LogOut,
+  Leaf,
+  Plus,
+  ClipboardCheck,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+  SidebarFooter,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/lib/use-auth";
 import { Button } from "@/components/ui/button";
 
 export function AppSidebar() {
-  const { role, fullName, orgName, departmentName, signOut } = useAuth();
+  const { role, isAdmin, fullName, orgName, departmentName, signOut } = useAuth();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const currentPath = useRouterState({ select: (r) => r.location.pathname });
@@ -80,13 +99,33 @@ export function AppSidebar() {
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+
+        {isAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Administration</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/admin")}>
+                    <Link to="/admin" className="flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4" />
+                      {!collapsed && <span>Access Requests</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter>
         {!collapsed && (
           <div className="px-2 pb-2 text-xs">
             <div className="truncate font-medium">{fullName || "User"}</div>
-            <div className="truncate text-muted-foreground">{isDept ? departmentName : orgName}</div>
+            <div className="truncate text-muted-foreground">
+              {isDept ? departmentName : orgName}
+            </div>
           </div>
         )}
         <Button variant="ghost" size="sm" onClick={signOut} className="w-full justify-start gap-2">

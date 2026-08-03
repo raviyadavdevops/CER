@@ -8,6 +8,17 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: "/auth" });
+
+    // Gate: only approved users with an assigned role may enter the portal.
+    // Everyone else (pending / rejected / no role yet) goes to the waiting page.
+    const uid = data.session.user.id;
+    const [{ data: profile }, { data: roles }] = await Promise.all([
+      supabase.from("profiles").select("status").eq("id", uid).maybeSingle(),
+      supabase.from("user_roles").select("role").eq("user_id", uid),
+    ]);
+    const approved = profile?.status === "approved";
+    const hasRole = (roles?.length ?? 0) > 0;
+    if (!approved || !hasRole) throw redirect({ to: "/pending" });
   },
   component: AuthenticatedLayout,
 });

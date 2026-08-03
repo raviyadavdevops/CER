@@ -1,0 +1,21 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is gitignored.
+
+# The toggle: "ses" or "supabase".
+email_provider = "ses"
+
+# From address for auth emails. Must be verifiable in SES.
+sender_email = "no-reply@example.com"
+sender_name  = "Haryana CER Portal"
+
+# SES region + Supabase project (defaults usually fine).
+aws_region           = "ap-southeast-2"
+supabase_project_ref = "xxfodfwqwmbsdrvfzryh"
+
+# Identity: "email" (verify sender_email) or "domain" (verify a domain + DKIM).
+ses_identity_type = "email"
+# sender_domain   = "example.gov.in"
+# manage_route53  = true
+# route53_zone_id = "Z0123456789ABCDEFGHIJ"
+
+# Auth behaviour.
+mailer_autoconfirm = false

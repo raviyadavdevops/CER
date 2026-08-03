@@ -30,7 +30,9 @@ function ReviewQueuePage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("progress_updates")
-        .select("id, project_id, milestone, description, progress_percent, update_date, verification_status, review_deadline")
+        .select(
+          "id, project_id, milestone, description, progress_percent, update_date, verification_status, review_deadline",
+        )
         .eq("verification_status", "pending")
         .order("review_deadline", { ascending: true });
       return (data ?? []) as Row[];
@@ -40,14 +42,20 @@ function ReviewQueuePage() {
   const { data: projects } = useQuery({
     queryKey: ["dept-projects-lookup"],
     queryFn: async () => {
-      const { data } = await supabase.from("projects").select("id, project_code, title, district, category");
+      const { data } = await supabase
+        .from("projects")
+        .select("id, project_code, title, district, category");
       return data ?? [];
     },
   });
   const projById = new Map((projects ?? []).map((p) => [p.id, p]));
 
   if (role !== "department") {
-    return <div className="text-sm text-muted-foreground">This page is only available to Department users.</div>;
+    return (
+      <div className="text-sm text-muted-foreground">
+        This page is only available to Department users.
+      </div>
+    );
   }
 
   const rows = data ?? [];
@@ -55,12 +63,22 @@ function ReviewQueuePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold"><ClipboardCheck className="h-6 w-6" />Review Queue</h1>
-        <p className="text-sm text-muted-foreground">Progress updates awaiting departmental review. Auto-approved after the review period unless an objection or information request is raised.</p>
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <ClipboardCheck className="h-6 w-6" />
+          Review Queue
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Progress updates awaiting departmental review. Auto-approved after the review period
+          unless an objection or information request is raised.
+        </p>
       </div>
 
-      {isLoading ? "Loading…" : rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">Nothing to review right now.</div>
+      {isLoading ? (
+        "Loading…"
+      ) : rows.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">
+          Nothing to review right now.
+        </div>
       ) : (
         <div className="space-y-3">
           {rows.map((r) => {
@@ -73,24 +91,34 @@ function ReviewQueuePage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <Badge>{r.milestone}</Badge>
-                      <span className="text-xs text-muted-foreground">{new Date(r.update_date).toLocaleDateString("en-IN")}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(r.update_date).toLocaleDateString("en-IN")}
+                      </span>
                     </div>
                     <div className="mt-1 font-medium">{p?.title ?? "Project"}</div>
-                    <div className="text-xs text-muted-foreground">{p?.project_code} · {p?.district} · {p?.category}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {p?.project_code} · {p?.district} · {p?.category}
+                    </div>
                     <p className="mt-2 text-sm">{r.description || "—"}</p>
-                    <div className="mt-1 text-xs text-muted-foreground">Progress: {r.progress_percent}%</div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      Progress: {r.progress_percent}%
+                    </div>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <Badge variant="outline">{statusLabel(r.verification_status)}</Badge>
                     {deadline && (
-                      <div className={`flex items-center gap-1 text-xs ${overdue ? "text-destructive" : "text-muted-foreground"}`}>
+                      <div
+                        className={`flex items-center gap-1 text-xs ${overdue ? "text-destructive" : "text-muted-foreground"}`}
+                      >
                         <Clock className="h-3 w-3" />
                         Auto-approves {deadline.toLocaleDateString("en-IN")}
                       </div>
                     )}
                     {p && (
                       <Button size="sm" asChild>
-                        <Link to="/projects/$code" params={{ code: p.project_code }}>Open project</Link>
+                        <Link to="/projects/$code" params={{ code: p.project_code }}>
+                          Open project
+                        </Link>
                       </Button>
                     )}
                   </div>

@@ -9,15 +9,42 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { formatINR, statusLabel, MILESTONES } from "@/lib/haryana";
 import { toast } from "sonner";
-import { MapPin, Calendar, Building2, Upload, CheckCircle2, XCircle, HelpCircle, Loader2, ArrowLeft, RotateCcw, Ban, MessageSquareWarning, History } from "lucide-react";
+import {
+  MapPin,
+  Calendar,
+  Building2,
+  Upload,
+  CheckCircle2,
+  XCircle,
+  HelpCircle,
+  Loader2,
+  ArrowLeft,
+  RotateCcw,
+  Ban,
+  MessageSquareWarning,
+  History,
+} from "lucide-react";
 
 type StatusAction = "approve" | "revert_to_under_approval" | "reject" | "request_modifications";
-
 
 export const Route = createFileRoute("/_authenticated/projects/$code")({
   component: ProjectDetail,
@@ -32,7 +59,11 @@ function ProjectDetail() {
   const { data: project, isLoading } = useQuery({
     queryKey: ["project", code],
     queryFn: async () => {
-      const { data, error } = await supabase.from("projects").select("*").eq("project_code", code).maybeSingle();
+      const { data, error } = await supabase
+        .from("projects")
+        .select("*")
+        .eq("project_code", code)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -42,7 +73,11 @@ function ProjectDetail() {
     queryKey: ["project", code, "updates"],
     enabled: !!project,
     queryFn: async () => {
-      const { data } = await supabase.from("progress_updates").select("*").eq("project_id", project!.id).order("created_at", { ascending: false });
+      const { data } = await supabase
+        .from("progress_updates")
+        .select("*")
+        .eq("project_id", project!.id)
+        .order("created_at", { ascending: false });
       return data ?? [];
     },
   });
@@ -51,7 +86,11 @@ function ProjectDetail() {
     queryKey: ["biz", project?.assigned_business_id],
     enabled: !!project?.assigned_business_id,
     queryFn: async () => {
-      const { data } = await supabase.from("businesses").select("*").eq("id", project!.assigned_business_id!).maybeSingle();
+      const { data } = await supabase
+        .from("businesses")
+        .select("*")
+        .eq("id", project!.assigned_business_id!)
+        .maybeSingle();
       return data;
     },
   });
@@ -60,7 +99,11 @@ function ProjectDetail() {
     queryKey: ["project", code, "history"],
     enabled: !!project,
     queryFn: async () => {
-      const { data } = await supabase.from("project_status_history").select("*").eq("project_id", project!.id).order("created_at", { ascending: false });
+      const { data } = await supabase
+        .from("project_status_history")
+        .select("*")
+        .eq("project_id", project!.id)
+        .order("created_at", { ascending: false });
       return data ?? [];
     },
   });
@@ -77,10 +120,12 @@ function ProjectDetail() {
     qc.invalidateQueries({ queryKey: ["projects", "list"] });
   };
 
-
   return (
     <div className="space-y-6">
-      <Button variant="ghost" size="sm" onClick={() => nav({ to: "/projects" })}><ArrowLeft className="mr-1 h-4 w-4" />Back to repository</Button>
+      <Button variant="ghost" size="sm" onClick={() => nav({ to: "/projects" })}>
+        <ArrowLeft className="mr-1 h-4 w-4" />
+        Back to repository
+      </Button>
 
       <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -89,7 +134,11 @@ function ProjectDetail() {
             <h1 className="mt-1 text-2xl font-bold">{project.title}</h1>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <Badge>{project.category}</Badge>
-              <Badge variant="outline" className="gap-1"><MapPin className="h-3 w-3" />{project.district}{project.village_town ? ` · ${project.village_town}` : ""}</Badge>
+              <Badge variant="outline" className="gap-1">
+                <MapPin className="h-3 w-3" />
+                {project.district}
+                {project.village_town ? ` · ${project.village_town}` : ""}
+              </Badge>
               <Badge variant="secondary">{statusLabel(project.approval_status)}</Badge>
               <Badge variant="outline">{statusLabel(project.project_status)}</Badge>
             </div>
@@ -99,17 +148,24 @@ function ProjectDetail() {
               <AssignDialog projectId={project.id} onDone={invalidate} />
             )}
             {isGov && (
-              <StatusActionsPanel project={project} businessOwnerId={business?.owner_user_id ?? null} onDone={invalidate} />
+              <StatusActionsPanel
+                project={project}
+                businessOwnerId={business?.owner_user_id ?? null}
+                onDone={invalidate}
+              />
             )}
           </div>
-
         </div>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <InfoTile label="Estimated Budget" value={formatINR(project.estimated_budget)} />
         <InfoTile label="Allocated CER Budget" value={formatINR(project.allocated_budget)} />
-        <InfoTile label="Expected Completion" value={project.expected_completion ?? "—"} icon={Calendar} />
+        <InfoTile
+          label="Expected Completion"
+          value={project.expected_completion ?? "—"}
+          icon={Calendar}
+        />
       </div>
 
       <Tabs defaultValue="overview">
@@ -120,7 +176,6 @@ function ProjectDetail() {
           <TabsTrigger value="history">Status History ({history?.length ?? 0})</TabsTrigger>
         </TabsList>
 
-
         <TabsContent value="overview" className="mt-4">
           <Card className="space-y-4 p-6">
             <Field label="Description" value={project.description || "—"} />
@@ -129,8 +184,16 @@ function ProjectDetail() {
               <Field label="Proposal Source" value={statusLabel(project.proposal_source)} />
               <Field label="Pending Department" value={project.pending_department ?? "—"} />
               <Field label="Assigned Business" value={business?.name ?? "—"} icon={Building2} />
-              <Field label="Created" value={new Date(project.created_at).toLocaleDateString("en-IN")} />
-              {project.archived_at && <Field label="Archived" value={new Date(project.archived_at).toLocaleDateString("en-IN")} />}
+              <Field
+                label="Created"
+                value={new Date(project.created_at).toLocaleDateString("en-IN")}
+              />
+              {project.archived_at && (
+                <Field
+                  label="Archived"
+                  value={new Date(project.archived_at).toLocaleDateString("en-IN")}
+                />
+              )}
             </div>
           </Card>
         </TabsContent>
@@ -141,14 +204,24 @@ function ProjectDetail() {
 
         <TabsContent value="updates" className="mt-4 space-y-4">
           {isAssignedBiz && !["completed", "archived"].includes(project.project_status) && (
-            <SubmitUpdate projectId={project.id} onDone={() => qc.invalidateQueries({ queryKey: ["project", code, "updates"] })} />
+            <SubmitUpdate
+              projectId={project.id}
+              onDone={() => qc.invalidateQueries({ queryKey: ["project", code, "updates"] })}
+            />
           )}
           <div className="space-y-3">
             {(updates ?? []).map((u) => (
-              <UpdateCard key={u.id} update={u} isGov={isGov} onVerify={() => qc.invalidateQueries({ queryKey: ["project", code, "updates"] })} />
+              <UpdateCard
+                key={u.id}
+                update={u}
+                isGov={isGov}
+                onVerify={() => qc.invalidateQueries({ queryKey: ["project", code, "updates"] })}
+              />
             ))}
             {(updates ?? []).length === 0 && (
-              <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">No progress updates yet.</div>
+              <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+                No progress updates yet.
+              </div>
             )}
           </div>
         </TabsContent>
@@ -161,8 +234,15 @@ function ProjectDetail() {
   );
 }
 
-
-function InfoTile({ label, value, icon: Icon }: { label: string; value: string; icon?: React.ComponentType<{ className?: string }> }) {
+function InfoTile({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  icon?: React.ComponentType<{ className?: string }>;
+}) {
   return (
     <Card className="p-4">
       <div className="text-xs text-muted-foreground">{label}</div>
@@ -173,36 +253,105 @@ function InfoTile({ label, value, icon: Icon }: { label: string; value: string; 
     </Card>
   );
 }
-function Field({ label, value, icon: Icon }: { label: string; value: string; icon?: React.ComponentType<{ className?: string }> }) {
+function Field({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  icon?: React.ComponentType<{ className?: string }>;
+}) {
   return (
     <div>
       <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 flex items-center gap-2 text-sm">{Icon && <Icon className="h-4 w-4 text-muted-foreground" />}<span>{value}</span></div>
+      <div className="mt-1 flex items-center gap-2 text-sm">
+        {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
+        <span>{value}</span>
+      </div>
     </div>
   );
 }
 
-function Timeline({ project, updates }: { project: { approval_status: string; project_status: string; assigned_business_id: string | null; archived_at: string | null; created_at: string }; updates: { milestone: string; verification_status: string; update_date: string }[] }) {
+function Timeline({
+  project,
+  updates,
+}: {
+  project: {
+    approval_status: string;
+    project_status: string;
+    assigned_business_id: string | null;
+    archived_at: string | null;
+    created_at: string;
+  };
+  updates: { milestone: string; verification_status: string; update_date: string }[];
+}) {
   const steps = [
     { key: "proposed", label: "Proposal Submitted", done: true, date: project.created_at },
-    { key: "under_approval", label: "Under Approval", done: ["under_approval", "approved", "assigned", "in_progress", "completed", "archived"].includes(project.approval_status === "under_approval" ? "under_approval" : project.project_status) },
-    { key: "approved", label: "Approved", done: project.approval_status === "approved" || ["assigned", "in_progress", "completed", "archived"].includes(project.project_status) },
+    {
+      key: "under_approval",
+      label: "Under Approval",
+      done: [
+        "under_approval",
+        "approved",
+        "assigned",
+        "in_progress",
+        "completed",
+        "archived",
+      ].includes(
+        project.approval_status === "under_approval" ? "under_approval" : project.project_status,
+      ),
+    },
+    {
+      key: "approved",
+      label: "Approved",
+      done:
+        project.approval_status === "approved" ||
+        ["assigned", "in_progress", "completed", "archived"].includes(project.project_status),
+    },
     { key: "assigned", label: "Assigned", done: !!project.assigned_business_id },
-    { key: "in_progress", label: "Work in Progress", done: ["in_progress", "completed", "archived"].includes(project.project_status) },
-    { key: "verified", label: `Verified Updates (${updates.filter((u) => u.verification_status === "approved").length})`, done: updates.some((u) => u.verification_status === "approved") },
-    { key: "completed", label: "Completed", done: ["completed", "archived"].includes(project.project_status) },
-    { key: "archived", label: "Archived", done: project.project_status === "archived", date: project.archived_at ?? undefined },
+    {
+      key: "in_progress",
+      label: "Work in Progress",
+      done: ["in_progress", "completed", "archived"].includes(project.project_status),
+    },
+    {
+      key: "verified",
+      label: `Verified Updates (${updates.filter((u) => u.verification_status === "approved").length})`,
+      done: updates.some((u) => u.verification_status === "approved"),
+    },
+    {
+      key: "completed",
+      label: "Completed",
+      done: ["completed", "archived"].includes(project.project_status),
+    },
+    {
+      key: "archived",
+      label: "Archived",
+      done: project.project_status === "archived",
+      date: project.archived_at ?? undefined,
+    },
   ];
   return (
     <Card className="p-6">
       <ol className="relative border-l-2 border-border pl-6">
         {steps.map((s, i) => (
           <li key={s.key} className="relative mb-6 last:mb-0">
-            <span className={`absolute -left-[33px] flex h-6 w-6 items-center justify-center rounded-full border-2 ${s.done ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-background text-muted-foreground"}`}>
-              {s.done ? <CheckCircle2 className="h-3.5 w-3.5" /> : <span className="text-xs">{i + 1}</span>}
+            <span
+              className={`absolute -left-[33px] flex h-6 w-6 items-center justify-center rounded-full border-2 ${s.done ? "border-secondary bg-secondary text-secondary-foreground" : "border-border bg-background text-muted-foreground"}`}
+            >
+              {s.done ? (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              ) : (
+                <span className="text-xs">{i + 1}</span>
+              )}
             </span>
             <div className="text-sm font-medium">{s.label}</div>
-            {s.date && <div className="text-xs text-muted-foreground">{new Date(s.date).toLocaleDateString("en-IN")}</div>}
+            {s.date && (
+              <div className="text-xs text-muted-foreground">
+                {new Date(s.date).toLocaleDateString("en-IN")}
+              </div>
+            )}
           </li>
         ))}
       </ol>
@@ -216,12 +365,16 @@ function AssignDialog({ projectId, onDone }: { projectId: string; onDone: () => 
   const [loading, setLoading] = useState(false);
   const { data: businesses } = useQuery({
     queryKey: ["businesses"],
-    queryFn: async () => (await supabase.from("businesses").select("id, name, districts")).data ?? [],
+    queryFn: async () =>
+      (await supabase.from("businesses").select("id, name, districts")).data ?? [],
   });
   const assign = async () => {
     if (!businessId) return;
     setLoading(true);
-    const { error } = await supabase.from("projects").update({ assigned_business_id: businessId, project_status: "assigned" }).eq("id", projectId);
+    const { error } = await supabase
+      .from("projects")
+      .update({ assigned_business_id: businessId, project_status: "assigned" })
+      .eq("id", projectId);
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Project assigned");
@@ -230,21 +383,37 @@ function AssignDialog({ projectId, onDone }: { projectId: string; onDone: () => 
   };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button variant="secondary">Assign to Business</Button></DialogTrigger>
+      <DialogTrigger asChild>
+        <Button variant="secondary">Assign to Business</Button>
+      </DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>Assign Business Proponent</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>Assign Business Proponent</DialogTitle>
+        </DialogHeader>
         <div className="space-y-3">
           <Label>Select business</Label>
           <Select value={businessId} onValueChange={setBusinessId}>
-            <SelectTrigger><SelectValue placeholder="Choose a registered business" /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder="Choose a registered business" />
+            </SelectTrigger>
             <SelectContent>
-              {(businesses ?? []).map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+              {(businesses ?? []).map((b) => (
+                <SelectItem key={b.id} value={b.id}>
+                  {b.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
-          {(businesses ?? []).length === 0 && <p className="text-xs text-muted-foreground">No businesses registered yet. A business account must sign up first.</p>}
+          {(businesses ?? []).length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              No businesses registered yet. A business account must sign up first.
+            </p>
+          )}
         </div>
         <DialogFooter>
-          <Button onClick={assign} disabled={!businessId || loading}>{loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Assign</Button>
+          <Button onClick={assign} disabled={!businessId || loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Assign
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -263,68 +432,144 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
     setLoading(true);
     const { data: s } = await supabase.auth.getSession();
     const uid = s.session?.user.id;
-    if (!uid) { setLoading(false); return; }
+    if (!uid) {
+      setLoading(false);
+      return;
+    }
 
     const urls: string[] = [];
     for (const f of files) {
       const path = `${uid}/${projectId}/${Date.now()}-${f.name}`;
       const { error } = await supabase.storage.from("project-media").upload(path, f);
-      if (error) { toast.error(error.message); continue; }
-      const { data: signed } = await supabase.storage.from("project-media").createSignedUrl(path, 60 * 60 * 24 * 365);
+      if (error) {
+        toast.error(error.message);
+        continue;
+      }
+      const { data: signed } = await supabase.storage
+        .from("project-media")
+        .createSignedUrl(path, 60 * 60 * 24 * 365);
       if (signed?.signedUrl) urls.push(signed.signedUrl);
     }
 
     const { error } = await supabase.from("progress_updates").insert({
-      project_id: projectId, business_user_id: uid,
-      milestone: milestone as never, description, progress_percent: percent,
+      project_id: projectId,
+      business_user_id: uid,
+      milestone: milestone as never,
+      description,
+      progress_percent: percent,
       media_urls: urls,
     });
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Update submitted for verification");
-    setOpen(false); setDescription(""); setPercent(0); setFiles([]);
+    setOpen(false);
+    setDescription("");
+    setPercent(0);
+    setFiles([]);
     onDone();
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild><Button><Upload className="mr-2 h-4 w-4" />Submit Progress Update</Button></DialogTrigger>
+      <DialogTrigger asChild>
+        <Button>
+          <Upload className="mr-2 h-4 w-4" />
+          Submit Progress Update
+        </Button>
+      </DialogTrigger>
       <DialogContent className="max-w-lg">
-        <DialogHeader><DialogTitle>New Progress Update</DialogTitle></DialogHeader>
+        <DialogHeader>
+          <DialogTitle>New Progress Update</DialogTitle>
+        </DialogHeader>
         <div className="space-y-4">
           <div>
             <Label>Milestone</Label>
             <Select value={milestone} onValueChange={setMilestone}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{MILESTONES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MILESTONES.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
-          <div><Label>Description</Label><Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-          <div><Label>Progress %</Label><Input type="number" min={0} max={100} value={percent} onChange={(e) => setPercent(Number(e.target.value))} /></div>
+          <div>
+            <Label>Description</Label>
+            <Textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label>Progress %</Label>
+            <Input
+              type="number"
+              min={0}
+              max={100}
+              value={percent}
+              onChange={(e) => setPercent(Number(e.target.value))}
+            />
+          </div>
           <div>
             <Label>Photos / documents (up to 10)</Label>
-            <Input type="file" multiple accept="image/*,application/pdf" onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 10))} />
-            {files.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{files.length} file(s) selected</p>}
+            <Input
+              type="file"
+              multiple
+              accept="image/*,application/pdf"
+              onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 10))}
+            />
+            {files.length > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">{files.length} file(s) selected</p>
+            )}
           </div>
         </div>
         <DialogFooter>
-          <Button onClick={submit} disabled={loading}>{loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit</Button>
+          <Button onClick={submit} disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-function UpdateCard({ update, isGov, onVerify }: { update: { id: string; milestone: string; description: string; progress_percent: number; update_date: string; verification_status: string; verifier_comment: string | null; media_urls: string[] | null }; isGov: boolean; onVerify: () => void }) {
+function UpdateCard({
+  update,
+  isGov,
+  onVerify,
+}: {
+  update: {
+    id: string;
+    milestone: string;
+    description: string;
+    progress_percent: number;
+    update_date: string;
+    verification_status: string;
+    verifier_comment: string | null;
+    media_urls: string[] | null;
+  };
+  isGov: boolean;
+  onVerify: () => void;
+}) {
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
   const verify = async (status: "approved" | "rejected" | "info_requested") => {
     setLoading(true);
     const { data: s } = await supabase.auth.getSession();
-    const { error } = await supabase.from("progress_updates").update({
-      verification_status: status, verifier_comment: comment || null,
-      verified_by: s.session?.user.id ?? null, verified_at: new Date().toISOString(),
-    }).eq("id", update.id);
+    const { error } = await supabase
+      .from("progress_updates")
+      .update({
+        verification_status: status,
+        verifier_comment: comment || null,
+        verified_by: s.session?.user.id ?? null,
+        verified_at: new Date().toISOString(),
+      })
+      .eq("id", update.id);
     setLoading(false);
     if (error) return toast.error(error.message);
     toast.success("Update reviewed");
@@ -332,10 +577,13 @@ function UpdateCard({ update, isGov, onVerify }: { update: { id: string; milesto
   };
 
   const cls =
-    update.verification_status === "approved" ? "border-secondary/40 bg-secondary/5" :
-    update.verification_status === "rejected" ? "border-destructive/40 bg-destructive/5" :
-    update.verification_status === "info_requested" ? "border-accent/60 bg-accent/10" :
-    "";
+    update.verification_status === "approved"
+      ? "border-secondary/40 bg-secondary/5"
+      : update.verification_status === "rejected"
+        ? "border-destructive/40 bg-destructive/5"
+        : update.verification_status === "info_requested"
+          ? "border-accent/60 bg-accent/10"
+          : "";
 
   return (
     <Card className={`p-5 ${cls}`}>
@@ -343,28 +591,68 @@ function UpdateCard({ update, isGov, onVerify }: { update: { id: string; milesto
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Badge>{update.milestone}</Badge>
-            <span className="text-xs text-muted-foreground">{new Date(update.update_date).toLocaleDateString("en-IN")}</span>
+            <span className="text-xs text-muted-foreground">
+              {new Date(update.update_date).toLocaleDateString("en-IN")}
+            </span>
           </div>
           <p className="mt-2 text-sm">{update.description || "—"}</p>
-          <div className="mt-2 text-xs text-muted-foreground">Progress: {update.progress_percent}%</div>
+          <div className="mt-2 text-xs text-muted-foreground">
+            Progress: {update.progress_percent}%
+          </div>
         </div>
         <Badge variant="outline">{statusLabel(update.verification_status)}</Badge>
       </div>
       {(update.media_urls ?? []).length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {(update.media_urls ?? []).map((u, i) => (
-            <a key={i} href={u} target="_blank" rel="noreferrer" className="text-xs text-primary underline">Attachment {i + 1}</a>
+            <a
+              key={i}
+              href={u}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-primary underline"
+            >
+              Attachment {i + 1}
+            </a>
           ))}
         </div>
       )}
-      {update.verifier_comment && <div className="mt-3 rounded-md bg-muted/50 p-3 text-xs"><b>Officer comment:</b> {update.verifier_comment}</div>}
+      {update.verifier_comment && (
+        <div className="mt-3 rounded-md bg-muted/50 p-3 text-xs">
+          <b>Officer comment:</b> {update.verifier_comment}
+        </div>
+      )}
       {isGov && update.verification_status === "pending" && (
         <div className="mt-4 space-y-2 border-t pt-4">
-          <Textarea placeholder="Comment (optional)" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
+          <Textarea
+            placeholder="Comment (optional)"
+            rows={2}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => verify("approved")} disabled={loading}><CheckCircle2 className="mr-1 h-3 w-3" />Approve</Button>
-            <Button size="sm" variant="destructive" onClick={() => verify("rejected")} disabled={loading}><XCircle className="mr-1 h-3 w-3" />Reject</Button>
-            <Button size="sm" variant="outline" onClick={() => verify("info_requested")} disabled={loading}><HelpCircle className="mr-1 h-3 w-3" />Request info</Button>
+            <Button size="sm" onClick={() => verify("approved")} disabled={loading}>
+              <CheckCircle2 className="mr-1 h-3 w-3" />
+              Approve
+            </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => verify("rejected")}
+              disabled={loading}
+            >
+              <XCircle className="mr-1 h-3 w-3" />
+              Reject
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => verify("info_requested")}
+              disabled={loading}
+            >
+              <HelpCircle className="mr-1 h-3 w-3" />
+              Request info
+            </Button>
           </div>
         </div>
       )}
@@ -384,39 +672,125 @@ type ProjectLite = {
   government_department: string | null;
 };
 
-const ACTION_META: Record<StatusAction, { label: string; title: string; description: string; icon: React.ComponentType<{ className?: string }>; variant: "default" | "secondary" | "outline" | "destructive"; requiresReason: boolean }> = {
-  approve: { label: "Approve project", title: "Approve project", description: "Mark this project as approved for implementation.", icon: CheckCircle2, variant: "default", requiresReason: false },
-  revert_to_under_approval: { label: "Raise Objection", title: "Raise Objection", description: "Return this project to Under Approval for further departmental review. A reason is mandatory and will be recorded in the audit trail.", icon: RotateCcw, variant: "outline", requiresReason: true },
-  reject: { label: "Reject proposal", title: "Reject project proposal", description: "Reject this proposal. Provide a clear reason for the record.", icon: Ban, variant: "destructive", requiresReason: true },
-  request_modifications: { label: "Request modifications", title: "Request modifications from proposer", description: "Ask the proposer to revise this project. State clearly what needs to change.", icon: MessageSquareWarning, variant: "secondary", requiresReason: true },
+const ACTION_META: Record<
+  StatusAction,
+  {
+    label: string;
+    title: string;
+    description: string;
+    icon: React.ComponentType<{ className?: string }>;
+    variant: "default" | "secondary" | "outline" | "destructive";
+    requiresReason: boolean;
+  }
+> = {
+  approve: {
+    label: "Approve project",
+    title: "Approve project",
+    description: "Mark this project as approved for implementation.",
+    icon: CheckCircle2,
+    variant: "default",
+    requiresReason: false,
+  },
+  revert_to_under_approval: {
+    label: "Raise Objection",
+    title: "Raise Objection",
+    description:
+      "Return this project to Under Approval for further departmental review. A reason is mandatory and will be recorded in the audit trail.",
+    icon: RotateCcw,
+    variant: "outline",
+    requiresReason: true,
+  },
+  reject: {
+    label: "Reject proposal",
+    title: "Reject project proposal",
+    description: "Reject this proposal. Provide a clear reason for the record.",
+    icon: Ban,
+    variant: "destructive",
+    requiresReason: true,
+  },
+  request_modifications: {
+    label: "Request modifications",
+    title: "Request modifications from proposer",
+    description: "Ask the proposer to revise this project. State clearly what needs to change.",
+    icon: MessageSquareWarning,
+    variant: "secondary",
+    requiresReason: true,
+  },
 };
 
-function StatusActionsPanel({ project, businessOwnerId, onDone }: { project: ProjectLite; businessOwnerId: string | null; onDone: () => void }) {
+function StatusActionsPanel({
+  project,
+  businessOwnerId,
+  onDone,
+}: {
+  project: ProjectLite;
+  businessOwnerId: string | null;
+  onDone: () => void;
+}) {
   const [action, setAction] = useState<StatusAction | null>(null);
   const canApprove = project.approval_status === "under_approval";
-  const canRevert = project.approval_status === "approved" && !["completed", "archived"].includes(project.project_status);
+  const canRevert =
+    project.approval_status === "approved" &&
+    !["completed", "archived"].includes(project.project_status);
   const canReject = project.approval_status === "under_approval";
-  const canRequestMods = !["completed", "archived"].includes(project.project_status) && project.approval_status !== "rejected";
+  const canRequestMods =
+    !["completed", "archived"].includes(project.project_status) &&
+    project.approval_status !== "rejected";
   return (
     <>
-      {canApprove && <Button size="sm" onClick={() => setAction("approve")}><CheckCircle2 className="mr-1 h-4 w-4" />Approve</Button>}
-      {canRevert && <Button size="sm" variant="outline" onClick={() => setAction("revert_to_under_approval")}><RotateCcw className="mr-1 h-4 w-4" />Raise Objection</Button>}
-      {canReject && <Button size="sm" variant="destructive" onClick={() => setAction("reject")}><Ban className="mr-1 h-4 w-4" />Reject</Button>}
-      {canRequestMods && <Button size="sm" variant="secondary" onClick={() => setAction("request_modifications")}><MessageSquareWarning className="mr-1 h-4 w-4" />Request modifications</Button>}
+      {canApprove && (
+        <Button size="sm" onClick={() => setAction("approve")}>
+          <CheckCircle2 className="mr-1 h-4 w-4" />
+          Approve
+        </Button>
+      )}
+      {canRevert && (
+        <Button size="sm" variant="outline" onClick={() => setAction("revert_to_under_approval")}>
+          <RotateCcw className="mr-1 h-4 w-4" />
+          Raise Objection
+        </Button>
+      )}
+      {canReject && (
+        <Button size="sm" variant="destructive" onClick={() => setAction("reject")}>
+          <Ban className="mr-1 h-4 w-4" />
+          Reject
+        </Button>
+      )}
+      {canRequestMods && (
+        <Button size="sm" variant="secondary" onClick={() => setAction("request_modifications")}>
+          <MessageSquareWarning className="mr-1 h-4 w-4" />
+          Request modifications
+        </Button>
+      )}
       {action && (
         <StatusActionDialog
           action={action}
           project={project}
           businessOwnerId={businessOwnerId}
           onClose={() => setAction(null)}
-          onDone={() => { setAction(null); onDone(); }}
+          onDone={() => {
+            setAction(null);
+            onDone();
+          }}
         />
       )}
     </>
   );
 }
 
-function StatusActionDialog({ action, project, businessOwnerId, onClose, onDone }: { action: StatusAction; project: ProjectLite; businessOwnerId: string | null; onClose: () => void; onDone: () => void }) {
+function StatusActionDialog({
+  action,
+  project,
+  businessOwnerId,
+  onClose,
+  onDone,
+}: {
+  action: StatusAction;
+  project: ProjectLite;
+  businessOwnerId: string | null;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const meta = ACTION_META[action];
   const isAssignedRevert = action === "revert_to_under_approval" && !!project.assigned_business_id;
   const [reason, setReason] = useState("");
@@ -437,18 +811,35 @@ function StatusActionDialog({ action, project, businessOwnerId, onClose, onDone 
     setLoading(true);
     const { data: sess } = await supabase.auth.getSession();
     const uid = sess.session?.user.id;
-    if (!uid) { setLoading(false); return toast.error("Not authenticated."); }
-    const { data: prof } = await supabase.from("profiles").select("full_name, org_name").eq("id", uid).maybeSingle();
+    if (!uid) {
+      setLoading(false);
+      return toast.error("Not authenticated.");
+    }
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("full_name, org_name")
+      .eq("id", uid)
+      .maybeSingle();
 
     const prevApproval = project.approval_status as "under_approval" | "approved" | "rejected";
-    const prevStatus = project.project_status as "proposed" | "approved" | "assigned" | "in_progress" | "completed" | "archived";
+    const prevStatus = project.project_status as
+      "proposed" | "approved" | "assigned" | "in_progress" | "completed" | "archived";
 
-    const update: Partial<{ approval_status: "under_approval" | "approved" | "rejected"; project_status: "proposed" | "approved" | "assigned" | "in_progress" | "completed" | "archived"; pending_department: string | null }> = {};
+    const update: Partial<{
+      approval_status: "under_approval" | "approved" | "rejected";
+      project_status:
+        "proposed" | "approved" | "assigned" | "in_progress" | "completed" | "archived";
+      pending_department: string | null;
+    }> = {};
     let newApproval = prevApproval;
     let newStatus = prevStatus;
     if (action === "approve") {
       newApproval = "approved";
-      newStatus = project.assigned_business_id ? (prevStatus === "proposed" ? "approved" : prevStatus) : "approved";
+      newStatus = project.assigned_business_id
+        ? prevStatus === "proposed"
+          ? "approved"
+          : prevStatus
+        : "approved";
       update.approval_status = newApproval;
       update.project_status = newStatus;
       update.pending_department = null;
@@ -466,7 +857,10 @@ function StatusActionDialog({ action, project, businessOwnerId, onClose, onDone 
 
     if (Object.keys(update).length > 0) {
       const { error } = await supabase.from("projects").update(update).eq("id", project.id);
-      if (error) { setLoading(false); return toast.error(error.message); }
+      if (error) {
+        setLoading(false);
+        return toast.error(error.message);
+      }
     }
 
     const { error: histErr } = await supabase.from("project_status_history").insert({
@@ -482,7 +876,10 @@ function StatusActionDialog({ action, project, businessOwnerId, onClose, onDone 
       officer_name: prof?.full_name || "Government Officer",
       officer_department: department.trim() || prof?.org_name || null,
     });
-    if (histErr) { setLoading(false); return toast.error(histErr.message); }
+    if (histErr) {
+      setLoading(false);
+      return toast.error(histErr.message);
+    }
 
     // Notify the assigned business when a live project is reverted.
     if (isAssignedRevert && businessOwnerId) {
@@ -500,7 +897,12 @@ function StatusActionDialog({ action, project, businessOwnerId, onClose, onDone 
   };
 
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{meta.title}</DialogTitle>
@@ -509,20 +911,36 @@ function StatusActionDialog({ action, project, businessOwnerId, onClose, onDone 
         <div className="space-y-3">
           {isAssignedRevert && (
             <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs">
-              <b>This project is currently assigned to a business.</b> Moving it back to Under Approval will notify the assigned business that execution is temporarily paused.
+              <b>This project is currently assigned to a business.</b> Moving it back to Under
+              Approval will notify the assigned business that execution is temporarily paused.
               <label className="mt-2 flex items-center gap-2">
-                <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
                 <span>I confirm this reversion and understand the business will be notified.</span>
               </label>
             </div>
           )}
           <div>
-            <Label>Reason {meta.requiresReason && <span className="text-destructive">*</span>}</Label>
-            <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Revised cost estimates require re-approval by Finance." />
+            <Label>
+              Reason {meta.requiresReason && <span className="text-destructive">*</span>}
+            </Label>
+            <Textarea
+              rows={3}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="e.g. Revised cost estimates require re-approval by Finance."
+            />
           </div>
           <div>
             <Label>Department</Label>
-            <Input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="Officer's department" />
+            <Input
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              placeholder="Officer's department"
+            />
           </div>
           <div>
             <Label>Remarks (optional)</Label>
@@ -530,17 +948,41 @@ function StatusActionDialog({ action, project, businessOwnerId, onClose, onDone 
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={loading}>Cancel</Button>
-          <Button onClick={submit} disabled={loading}>{loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirm</Button>
+          <Button variant="ghost" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button onClick={submit} disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirm
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
-function StatusHistoryList({ history }: { history: Array<{ id: string; action: string; previous_approval_status: string | null; new_approval_status: string | null; previous_project_status: string | null; new_project_status: string | null; reason: string | null; remarks: string | null; officer_name: string; officer_department: string | null; created_at: string }> }) {
+function StatusHistoryList({
+  history,
+}: {
+  history: Array<{
+    id: string;
+    action: string;
+    previous_approval_status: string | null;
+    new_approval_status: string | null;
+    previous_project_status: string | null;
+    new_project_status: string | null;
+    reason: string | null;
+    remarks: string | null;
+    officer_name: string;
+    officer_department: string | null;
+    created_at: string;
+  }>;
+}) {
   if (history.length === 0) {
-    return <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">No status changes recorded yet.</div>;
+    return (
+      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+        No status changes recorded yet.
+      </div>
+    );
   }
   return (
     <div className="space-y-3">
@@ -551,21 +993,33 @@ function StatusHistoryList({ history }: { history: Array<{ id: string; action: s
               <History className="h-4 w-4 text-muted-foreground" />
               <Badge>{statusLabel(h.action)}</Badge>
               <span className="text-xs text-muted-foreground">
-                {statusLabel(h.previous_approval_status ?? "—")} / {statusLabel(h.previous_project_status ?? "—")}
+                {statusLabel(h.previous_approval_status ?? "—")} /{" "}
+                {statusLabel(h.previous_project_status ?? "—")}
                 {" → "}
-                {statusLabel(h.new_approval_status ?? "—")} / {statusLabel(h.new_project_status ?? "—")}
+                {statusLabel(h.new_approval_status ?? "—")} /{" "}
+                {statusLabel(h.new_project_status ?? "—")}
               </span>
             </div>
-            <span className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleString("en-IN")}</span>
+            <span className="text-xs text-muted-foreground">
+              {new Date(h.created_at).toLocaleString("en-IN")}
+            </span>
           </div>
-          {h.reason && <p className="mt-2 text-sm"><b>Reason:</b> {h.reason}</p>}
-          {h.remarks && <p className="mt-1 text-sm text-muted-foreground"><b>Remarks:</b> {h.remarks}</p>}
+          {h.reason && (
+            <p className="mt-2 text-sm">
+              <b>Reason:</b> {h.reason}
+            </p>
+          )}
+          {h.remarks && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              <b>Remarks:</b> {h.remarks}
+            </p>
+          )}
           <div className="mt-2 text-xs text-muted-foreground">
-            By <b>{h.officer_name}</b>{h.officer_department ? ` · ${h.officer_department}` : ""}
+            By <b>{h.officer_name}</b>
+            {h.officer_department ? ` · ${h.officer_department}` : ""}
           </div>
         </Card>
       ))}
     </div>
   );
 }
-

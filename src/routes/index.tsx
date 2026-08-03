@@ -18,12 +18,20 @@ function Landing() {
             </div>
             <div>
               <div className="text-sm font-semibold leading-tight">Haryana CER Portal</div>
-              <div className="text-xs text-muted-foreground leading-tight">Government of Haryana</div>
+              <div className="text-xs text-muted-foreground leading-tight">
+                Government of Haryana
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button asChild variant="ghost"><Link to="/auth">Sign in</Link></Button>
-            <Button asChild><Link to="/auth" search={{ mode: "signup" } as never}>Get started</Link></Button>
+            <Button asChild variant="ghost">
+              <Link to="/auth">Sign in</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/auth" search={{ mode: "signup" }}>
+                Get started
+              </Link>
+            </Button>
           </div>
         </div>
       </header>
@@ -37,18 +45,24 @@ function Landing() {
               Corporate Environment Responsibility · Haryana
             </div>
             <h1 className="mt-6 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Every CER project across Haryana — <span className="text-primary">tracked, verified, transparent.</span>
+              Every CER project across Haryana —{" "}
+              <span className="text-primary">tracked, verified, transparent.</span>
             </h1>
             <p className="mt-5 text-lg text-muted-foreground">
               A single portal for Government Authorities and Business Proponents to propose,
-              approve, assign, execute, verify and archive CER projects across all 23 districts of Haryana.
+              approve, assign, execute, verify and archive CER projects across all 23 districts of
+              Haryana.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button size="lg" asChild>
-                <Link to="/auth">Access the portal <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                <Link to="/auth">
+                  Access the portal <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link to="/auth">Register your business</Link>
+                <Link to="/auth" search={{ mode: "signup" }}>
+                  Register your business
+                </Link>
               </Button>
             </div>
           </div>
@@ -60,9 +74,15 @@ function Landing() {
               <StatCard label="Audit trail" value="100%" />
             </div>
             <div className="mt-6 border-t pt-6">
-              <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Sample Project ID</div>
-              <div className="mt-1 font-mono text-lg font-semibold text-primary">CER-HR-2026-00001</div>
-              <div className="mt-1 text-xs text-muted-foreground">Permanent, searchable, immutable through the entire lifecycle.</div>
+              <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Sample Project ID
+              </div>
+              <div className="mt-1 font-mono text-lg font-semibold text-primary">
+                CER-HR-2026-00001
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                Permanent, searchable, immutable through the entire lifecycle.
+              </div>
             </div>
           </div>
         </div>
@@ -73,12 +93,25 @@ function Landing() {
         <div className="mx-auto max-w-7xl px-6 py-20">
           <h2 className="text-3xl font-bold tracking-tight">Built for accountability</h2>
           <p className="mt-2 max-w-2xl text-muted-foreground">
-            From proposal to archival, every step is recorded, verified and available to the officers accountable for it.
+            From proposal to archival, every step is recorded, verified and available to the
+            officers accountable for it.
           </p>
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <Feature icon={ClipboardList} title="Central project repository" body="Approved and under-approval projects in one place, filterable by district, category, department and status." />
-            <Feature icon={MapPin} title="Haryana-first" body="Scoped to all 23 districts with district-wise dashboards and future GIS-ready architecture." />
-            <Feature icon={ShieldCheck} title="Verified progress" body="Every business update requires officer verification before it becomes part of the official record." />
+            <Feature
+              icon={ClipboardList}
+              title="Central project repository"
+              body="Approved and under-approval projects in one place, filterable by district, category, department and status."
+            />
+            <Feature
+              icon={MapPin}
+              title="Haryana-first"
+              body="Scoped to all 23 districts with district-wise dashboards and future GIS-ready architecture."
+            />
+            <Feature
+              icon={ShieldCheck}
+              title="Verified progress"
+              body="Every business update requires officer verification before it becomes part of the official record."
+            />
           </div>
         </div>
       </section>
@@ -101,7 +134,15 @@ function StatCard({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-function Feature({ icon: Icon, title, body }: { icon: React.ComponentType<{ className?: string }>; title: string; body: string }) {
+function Feature({
+  icon: Icon,
+  title,
+  body,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  body: string;
+}) {
   return (
     <div className="rounded-xl border bg-card p-6">
       <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10 text-primary">

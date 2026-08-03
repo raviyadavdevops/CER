@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
@@ -117,28 +117,46 @@ export type Database = {
           created_at: string
           department_id: string | null
           district: Database["public"]["Enums"]["haryana_district"] | null
+          email: string | null
           full_name: string
           id: string
           org_name: string | null
           phone: string | null
+          requested_role: Database["public"]["Enums"]["app_role"] | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["account_status"]
         }
         Insert: {
           created_at?: string
           department_id?: string | null
           district?: Database["public"]["Enums"]["haryana_district"] | null
+          email?: string | null
           full_name?: string
           id: string
           org_name?: string | null
           phone?: string | null
+          requested_role?: Database["public"]["Enums"]["app_role"] | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["account_status"]
         }
         Update: {
           created_at?: string
           department_id?: string | null
           district?: Database["public"]["Enums"]["haryana_district"] | null
+          email?: string | null
           full_name?: string
           id?: string
           org_name?: string | null
           phone?: string | null
+          requested_role?: Database["public"]["Enums"]["app_role"] | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["account_status"]
         }
         Relationships: [
           {
@@ -467,13 +485,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_account: {
+        Args: {
+          _note?: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _target: string
+        }
+        Returns: undefined
+      }
       department_for_category: {
         Args: { _cat: Database["public"]["Enums"]["cer_category"] }
         Returns: Database["public"]["Enums"]["cer_department"]
       }
+      reject_account: {
+        Args: { _note?: string; _target: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      app_role: "government" | "business" | "department"
+      account_status: "pending" | "approved" | "rejected"
+      app_role: "government" | "business" | "department" | "admin"
       approval_status: "under_approval" | "approved" | "rejected"
       cer_category:
         | "Drinking Water"
@@ -687,7 +718,8 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["government", "business", "department"],
+      account_status: ["pending", "approved", "rejected"],
+      app_role: ["government", "business", "department", "admin"],
       approval_status: ["under_approval", "approved", "rejected"],
       cer_category: [
         "Drinking Water",

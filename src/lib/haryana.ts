@@ -1,29 +1,75 @@
 export const HARYANA_DISTRICTS = [
-  "Ambala","Bhiwani","Charkhi Dadri","Faridabad","Fatehabad","Gurugram",
-  "Hansi","Hisar","Jhajjar","Jind","Kaithal","Karnal","Kurukshetra","Mahendragarh",
-  "Nuh","Palwal","Panchkula","Panipat","Rewari","Rohtak","Sirsa","Sonipat","Yamunanagar",
+  "Ambala",
+  "Bhiwani",
+  "Charkhi Dadri",
+  "Faridabad",
+  "Fatehabad",
+  "Gurugram",
+  "Hansi",
+  "Hisar",
+  "Jhajjar",
+  "Jind",
+  "Kaithal",
+  "Karnal",
+  "Kurukshetra",
+  "Mahendragarh",
+  "Nuh",
+  "Palwal",
+  "Panchkula",
+  "Panipat",
+  "Rewari",
+  "Rohtak",
+  "Sirsa",
+  "Sonipat",
+  "Yamunanagar",
 ] as const;
 export type HaryanaDistrict = (typeof HARYANA_DISTRICTS)[number];
 
 export const CER_CATEGORIES = [
-  "Drinking Water","Sanitation","Education","Healthcare","Environment & Plantation",
-  "Skill Development","Rural Infrastructure","Renewable Energy","Community Buildings",
-  "Women Empowerment","Livelihood Development","Waste Management","Biodiversity Conservation",
-  "Sports Infrastructure","Digital Infrastructure",
+  "Drinking Water",
+  "Sanitation",
+  "Education",
+  "Healthcare",
+  "Environment & Plantation",
+  "Skill Development",
+  "Rural Infrastructure",
+  "Renewable Energy",
+  "Community Buildings",
+  "Women Empowerment",
+  "Livelihood Development",
+  "Waste Management",
+  "Biodiversity Conservation",
+  "Sports Infrastructure",
+  "Digital Infrastructure",
 ] as const;
 export type CerCategory = (typeof CER_CATEGORIES)[number];
 
 export const MILESTONES = [
-  "Project Assigned","Site Handover","Work Started","Procurement Completed",
-  "Construction Started","25% Complete","50% Complete","75% Complete",
-  "Work Completed","Final Inspection","Project Closed",
+  "Project Assigned",
+  "Site Handover",
+  "Work Started",
+  "Procurement Completed",
+  "Construction Started",
+  "25% Complete",
+  "50% Complete",
+  "75% Complete",
+  "Work Completed",
+  "Final Inspection",
+  "Project Closed",
 ] as const;
 export type Milestone = (typeof MILESTONES)[number];
 
-export const PROPOSAL_SOURCES = ["government","business","community"] as const;
-export const APPROVAL_STATUSES = ["under_approval","approved","rejected"] as const;
-export const PROJECT_STATUSES = ["proposed","approved","assigned","in_progress","completed","archived"] as const;
-export const VERIFICATION_STATUSES = ["pending","approved","rejected","info_requested"] as const;
+export const PROPOSAL_SOURCES = ["government", "business", "community"] as const;
+export const APPROVAL_STATUSES = ["under_approval", "approved", "rejected"] as const;
+export const PROJECT_STATUSES = [
+  "proposed",
+  "approved",
+  "assigned",
+  "in_progress",
+  "completed",
+  "archived",
+] as const;
+export const VERIFICATION_STATUSES = ["pending", "approved", "rejected", "info_requested"] as const;
 
 export const GOVT_DEPARTMENTS = [
   "Environment, Forest & Wildlife",

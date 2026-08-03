@@ -2,12 +2,17 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 
-export type AppRole = "government" | "business" | "department";
+export type AppRole = "government" | "business" | "department" | "admin";
+export type AccountStatus = "pending" | "approved" | "rejected";
 
 export interface AuthState {
   session: Session | null;
   loading: boolean;
-  role: AppRole | null;
+  roles: AppRole[];
+  /** Portal role (government/business/department) used by the app screens. */
+  role: Exclude<AppRole, "admin"> | null;
+  isAdmin: boolean;
+  status: AccountStatus | null;
   fullName: string | null;
   orgName: string | null;
   departmentId: string | null;
@@ -18,7 +23,8 @@ export interface AuthState {
 export function useAuth(): AuthState & { signOut: () => Promise<void> } {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [role, setRole] = useState<AppRole | null>(null);
+  const [roles, setRoles] = useState<AppRole[]>([]);
+  const [status, setStatus] = useState<AccountStatus | null>(null);
   const [fullName, setFullName] = useState<string | null>(null);
   const [orgName, setOrgName] = useState<string | null>(null);
   const [departmentId, setDepartmentId] = useState<string | null>(null);
@@ -38,25 +44,37 @@ export function useAuth(): AuthState & { signOut: () => Promise<void> } {
 
   useEffect(() => {
     if (!session?.user) {
-      setRole(null); setFullName(null); setOrgName(null);
-      setDepartmentId(null); setDepartmentCode(null); setDeptName(null);
+      setRoles([]);
+      setStatus(null);
+      setFullName(null);
+      setOrgName(null);
+      setDepartmentId(null);
+      setDepartmentCode(null);
+      setDeptName(null);
       return;
     }
     const uid = session.user.id;
     (async () => {
-      const [{ data: roles }, { data: profile }] = await Promise.all([
+      const [{ data: roleRows }, { data: profile }] = await Promise.all([
         supabase.from("user_roles").select("role").eq("user_id", uid),
-        // deliberately narrow selection; department fields fetched below
-        supabase.from("profiles").select("full_name, org_name, department_id").eq("id", uid).maybeSingle(),
+        supabase
+          .from("profiles")
+          .select("full_name, org_name, department_id, status")
+          .eq("id", uid)
+          .maybeSingle(),
       ]);
-      const r = roles?.[0]?.role as AppRole | undefined;
-      setRole(r ?? null);
+      setRoles((roleRows ?? []).map((r) => r.role as AppRole));
+      setStatus((profile as { status?: AccountStatus } | null)?.status ?? null);
       setFullName(profile?.full_name ?? null);
       setOrgName(profile?.org_name ?? null);
       const dId = (profile as { department_id?: string | null } | null)?.department_id ?? null;
       setDepartmentId(dId);
       if (dId) {
-        const { data: dept } = await supabase.from("departments").select("code, name").eq("id", dId).maybeSingle();
+        const { data: dept } = await supabase
+          .from("departments")
+          .select("code, name")
+          .eq("id", dId)
+          .maybeSingle();
         setDepartmentCode(dept?.code ?? null);
         setDeptName(dept?.name ?? null);
       } else {
@@ -70,5 +88,21 @@ export function useAuth(): AuthState & { signOut: () => Promise<void> } {
     await supabase.auth.signOut();
   };
 
-  return { session, loading, role, fullName, orgName, departmentId, departmentCode, departmentName: deptName, signOut };
+  const portalRole =
+    (roles.find((r) => r !== "admin") as Exclude<AppRole, "admin"> | undefined) ?? null;
+
+  return {
+    session,
+    loading,
+    roles,
+    role: portalRole,
+    isAdmin: roles.includes("admin"),
+    status,
+    fullName,
+    orgName,
+    departmentId,
+    departmentCode,
+    departmentName: deptName,
+    signOut,
+  };
 }
