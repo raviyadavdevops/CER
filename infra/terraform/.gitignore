@@ -1,7 +1,0 @@
-# Terraform state may contain secrets (SMTP password, tokens) — never commit it.
-*.tfstate
-*.tfstate.*
-.terraform/
-terraform.tfvars
-*.auto.tfvars
-crash.log
