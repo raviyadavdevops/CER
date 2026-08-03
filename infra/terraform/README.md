@@ -7,10 +7,10 @@ between SES and Supabase's built-in mailer.
 
 A single variable, `email_provider`, drives everything:
 
-| `email_provider` | AWS resources | Supabase Auth SMTP |
-|------------------|---------------|--------------------|
+| `email_provider` | AWS resources                       | Supabase Auth SMTP                            |
+| ---------------- | ----------------------------------- | --------------------------------------------- |
 | `ses`            | SES identity + DKIM + IAM SMTP user | points at `email-smtp.<region>.amazonaws.com` |
-| `supabase`       | none          | cleared → built-in (rate-limited) mailer |
+| `supabase`       | none                                | cleared → built-in (rate-limited) mailer      |
 
 Because Supabase sends auth emails from its own backend, this toggle lives in
 infrastructure, not in the app UI. Flip it with `terraform apply`.

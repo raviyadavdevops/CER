@@ -72,7 +72,9 @@ function PendingPage() {
             <div className="mt-6 flex justify-center">
               <XCircle className="h-10 w-10 text-destructive" />
             </div>
-            <h1 className="mt-4 text-xl font-semibold text-foreground">Registration not approved</h1>
+            <h1 className="mt-4 text-xl font-semibold text-foreground">
+              Registration not approved
+            </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               An administrator has reviewed and declined your access request.
             </p>

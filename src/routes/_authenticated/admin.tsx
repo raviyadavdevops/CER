@@ -139,14 +139,13 @@ function AdminConsole() {
                     <span className="font-semibold">{p.full_name || "(no name)"}</span>
                     {p.requested_role && (
                       <Badge variant="secondary">
-                        requested: {ROLE_LABELS[p.requested_role as GrantableRole] ?? p.requested_role}
+                        requested:{" "}
+                        {ROLE_LABELS[p.requested_role as GrantableRole] ?? p.requested_role}
                       </Badge>
                     )}
                   </div>
                   <div className="mt-1 text-sm text-muted-foreground">{p.email}</div>
-                  {p.org_name && (
-                    <div className="text-sm text-muted-foreground">{p.org_name}</div>
-                  )}
+                  {p.org_name && <div className="text-sm text-muted-foreground">{p.org_name}</div>}
                   <div className="mt-1 text-xs text-muted-foreground">
                     Requested {new Date(p.created_at).toLocaleString()}
                   </div>
