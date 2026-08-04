@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -15,17 +15,8 @@ import {
 import { toast } from "sonner";
 import { Loader2, ShieldCheck, RefreshCw, Check, X } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/admin")({
-  beforeLoad: async () => {
-    const { data: s } = await supabase.auth.getSession();
-    if (!s.session) throw redirect({ to: "/auth" });
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", s.session.user.id);
-    if (!roles?.some((r) => r.role === "admin")) throw redirect({ to: "/dashboard" });
-  },
-  component: AdminConsole,
+export const Route = createFileRoute("/_authenticated/admin/")({
+  component: AccessRequests,
 });
 
 type GrantableRole = "government" | "business" | "department";
@@ -46,7 +37,7 @@ const ROLE_LABELS: Record<GrantableRole, string> = {
   department: "Department",
 };
 
-function AdminConsole() {
+function AccessRequests() {
   const [rows, setRows] = useState<PendingProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -106,7 +97,7 @@ function AdminConsole() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
@@ -155,9 +146,7 @@ function AdminConsole() {
                   <label className="text-xs font-medium text-muted-foreground">Grant role</label>
                   <Select
                     value={roleById[p.id] ?? "business"}
-                    onValueChange={(v) =>
-                      setRoleById((m) => ({ ...m, [p.id]: v as GrantableRole }))
-                    }
+                    onValueChange={(v) => setRoleById((m) => ({ ...m, [p.id]: v as GrantableRole }))}
                   >
                     <SelectTrigger>
                       <SelectValue />

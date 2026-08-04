@@ -9,6 +9,7 @@ import {
   Plus,
   ClipboardCheck,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import {
   Sidebar,
@@ -106,10 +107,18 @@ export function AppSidebar() {
             <SidebarGroupContent>
               <SidebarMenu>
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={isActive("/admin")}>
+                  <SidebarMenuButton asChild isActive={currentPath === "/admin"}>
                     <Link to="/admin" className="flex items-center gap-2">
                       <ShieldCheck className="h-4 w-4" />
                       {!collapsed && <span>Access Requests</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/admin/users")}>
+                    <Link to="/admin/users" className="flex items-center gap-2">
+                      <Users className="h-4 w-4" />
+                      {!collapsed && <span>User Management</span>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

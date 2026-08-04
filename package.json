@@ -9,7 +9,9 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "email:resend": "node scripts/configure-email.mjs resend",
+    "email:supabase": "node scripts/configure-email.mjs supabase"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

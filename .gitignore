@@ -24,22 +24,6 @@ dist-ssr
 # Vercel
 .vercel
 
-# Terraform (infra/terraform) — state can contain secrets; never commit it.
-**/.terraform/*
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfvars.json
-!*.tfvars.example
-override.tf
-override.tf.json
-*_override.tf
-*_override.tf.json
-crash.*.log
-.terraformrc
-terraform.rc
-# Keep .terraform.lock.hcl tracked (pins provider versions).
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
