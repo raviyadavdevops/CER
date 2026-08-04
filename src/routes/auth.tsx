@@ -70,6 +70,19 @@ function AuthPage() {
           </div>
 
           <div className="rounded-xl border bg-card p-6 shadow-sm">
+            {/* Mobile-only brand + link home; the left column is hidden below lg. */}
+            <Link to="/" className="mb-6 flex items-center gap-2 lg:hidden">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Leaf className="h-5 w-5" />
+              </div>
+              <div className="text-sm">
+                <div className="font-semibold leading-tight">Haryana CER Portal</div>
+                <div className="text-xs text-muted-foreground leading-tight">
+                  Government of Haryana
+                </div>
+              </div>
+            </Link>
+
             <Tabs value={activeTab} onValueChange={setTab}>
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="signin">Sign in</TabsTrigger>
