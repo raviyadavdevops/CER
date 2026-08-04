@@ -146,7 +146,9 @@ function AccessRequests() {
                   <label className="text-xs font-medium text-muted-foreground">Grant role</label>
                   <Select
                     value={roleById[p.id] ?? "business"}
-                    onValueChange={(v) => setRoleById((m) => ({ ...m, [p.id]: v as GrantableRole }))}
+                    onValueChange={(v) =>
+                      setRoleById((m) => ({ ...m, [p.id]: v as GrantableRole }))
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue />

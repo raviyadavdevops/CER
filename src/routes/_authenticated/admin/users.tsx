@@ -108,7 +108,9 @@ function UserManagement() {
     const [{ data: profiles, error }, { data: roleRows }, { data: deptRows }] = await Promise.all([
       supabase
         .from("profiles")
-        .select("id, email, full_name, org_name, phone, district, department_id, status, created_at")
+        .select(
+          "id, email, full_name, org_name, phone, district, department_id, status, created_at",
+        )
         .order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("departments").select("id, name").order("name"),
@@ -275,7 +277,9 @@ function UserManagement() {
                     <TableRow key={u.id}>
                       <TableCell className="font-medium">
                         {u.full_name || "—"}
-                        {isSelf && <span className="ml-2 text-xs text-muted-foreground">(you)</span>}
+                        {isSelf && (
+                          <span className="ml-2 text-xs text-muted-foreground">(you)</span>
+                        )}
                         {u.org_name && (
                           <div className="text-xs text-muted-foreground">{u.org_name}</div>
                         )}

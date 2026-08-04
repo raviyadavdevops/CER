@@ -23,7 +23,6 @@ export const HARYANA_DISTRICTS = [
   "Sonipat",
   "Yamunanagar",
 ] as const;
-export type HaryanaDistrict = (typeof HARYANA_DISTRICTS)[number];
 
 export const CER_CATEGORIES = [
   "Drinking Water",
@@ -57,19 +56,8 @@ export const MILESTONES = [
   "Final Inspection",
   "Project Closed",
 ] as const;
-export type Milestone = (typeof MILESTONES)[number];
 
 export const PROPOSAL_SOURCES = ["government", "business", "community"] as const;
-export const APPROVAL_STATUSES = ["under_approval", "approved", "rejected"] as const;
-export const PROJECT_STATUSES = [
-  "proposed",
-  "approved",
-  "assigned",
-  "in_progress",
-  "completed",
-  "archived",
-] as const;
-export const VERIFICATION_STATUSES = ["pending", "approved", "rejected", "info_requested"] as const;
 
 export const GOVT_DEPARTMENTS = [
   "Environment, Forest & Wildlife",
@@ -96,11 +84,6 @@ export const CER_DEPARTMENTS: { code: string; name: string }[] = [
   { code: "skill_development", name: "Skill Development & Industrial Training" },
   { code: "sports_youth_affairs", name: "Sports & Youth Affairs" },
 ];
-
-export function departmentName(code: string | null | undefined): string {
-  if (!code) return "—";
-  return CER_DEPARTMENTS.find((d) => d.code === code)?.name ?? code;
-}
 
 export function formatINR(n: number | null | undefined): string {
   const v = Number(n ?? 0);

@@ -150,6 +150,12 @@ function SignInForm({
       <Button className="w-full" disabled={loading}>
         {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Sign in
       </Button>
+      <Link
+        to="/reset-password"
+        className="block text-center text-sm text-muted-foreground hover:text-foreground"
+      >
+        Forgot your password?
+      </Link>
     </form>
   );
 }

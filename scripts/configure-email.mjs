@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /**
- * Configure Supabase Auth SMTP.
+ * Configure Supabase Auth: SMTP provider + redirect/site URLs.
  *
  *   node scripts/configure-email.mjs resend     # send auth emails via Resend
  *   node scripts/configure-email.mjs supabase   # clear SMTP -> built-in mailer
+ *
+ * On every run it also applies the auth redirect URLs (needed for
+ * password-reset and signup-confirmation links to return to the app) when the
+ * APP_SITE_URL / APP_REDIRECT_URLS vars are present.
  *
  * Reads from .env (or the environment):
  *   SUPABASE_PROJECT_ID       - target project ref
@@ -11,6 +15,8 @@
  *   RESEND_API_KEY            - Resend API key (used as the SMTP password)
  *   RESEND_FROM               - verified sender address, e.g. no-reply@yourdomain
  *   RESEND_FROM_NAME          - optional display name (default "Haryana CER Portal")
+ *   APP_SITE_URL              - optional; the auth Site URL (e.g. the prod origin)
+ *   APP_REDIRECT_URLS         - optional; comma-separated allow list (supports ** wildcards)
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -66,6 +72,16 @@ if (mode === "resend") {
   fail(`Unknown mode "${mode}". Use "resend" or "supabase".`);
 }
 
+// Redirect / site URLs — applied on every run so reset & confirmation links
+// return to the app. Only sent when the corresponding var is set.
+if (process.env.APP_SITE_URL) body.site_url = process.env.APP_SITE_URL;
+if (process.env.APP_REDIRECT_URLS) {
+  body.uri_allow_list = process.env.APP_REDIRECT_URLS.split(",")
+    .map((u) => u.trim())
+    .filter(Boolean)
+    .join(",");
+}
+
 const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {
   method: "PATCH",
   headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -80,6 +96,8 @@ console.log(
     ? `Auth email configured to send via Resend as "${process.env.RESEND_FROM}".`
     : "Auth email reset to the built-in Supabase mailer.",
 );
+if (body.uri_allow_list) console.log(`Redirect allow list: ${body.uri_allow_list}`);
+if (body.site_url) console.log(`Site URL: ${body.site_url}`);
 
 function fail(msg) {
   console.error(`configure-email: ${msg}`);
