@@ -82,6 +82,17 @@ if (process.env.APP_REDIRECT_URLS) {
     .join(",");
 }
 
+// Password-reset email: link straight to /reset-password carrying a token_hash
+// the app verifies with an explicit verifyOtp() call. This survives email link
+// prefetching/scanning that would otherwise consume the default single-use link.
+body.mailer_subjects_recovery = "Reset your Haryana CER Portal password";
+body.mailer_templates_recovery_content = [
+  "<h2>Reset your password</h2>",
+  "<p>Click the link below to set a new password for the Haryana CER Portal.</p>",
+  '<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Reset password</a></p>',
+  "<p>If you didn't request this, you can safely ignore this email.</p>",
+].join("\n");
+
 const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/config/auth`, {
   method: "PATCH",
   headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

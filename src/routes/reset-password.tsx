@@ -22,10 +22,23 @@ function ResetPasswordPage() {
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  // Recovery token from the emailed link. We DON'T verify it on load — a link
+  // scanner/prefetch that opens the page would then burn the single-use token.
+  // Instead we verify it only when the user submits the new password (a scanner
+  // won't fill in and submit the form), so the token survives until real use.
+  const [tokenHash, setTokenHash] = useState<string | null>(null);
 
   useEffect(() => {
-    // Clicking the recovery link lands here; supabase parses the URL and fires
-    // PASSWORD_RECOVERY, at which point we switch to the "set new password" form.
+    const params = new URLSearchParams(window.location.search);
+    const th = params.get("token_hash");
+    const type = params.get("type");
+    if (th && type === "recovery") {
+      setTokenHash(th);
+      setMode("update");
+    }
+
+    // Fallback for older hash-style links: supabase parses the URL hash and
+    // fires PASSWORD_RECOVERY (a session already exists, so no token to verify).
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setMode("update");
     });
@@ -48,6 +61,20 @@ function ResetPasswordPage() {
     if (password.length < 6) return toast.error("Password must be at least 6 characters");
     if (password !== confirm) return toast.error("Passwords do not match");
     setLoading(true);
+    // Consume the recovery token now (establishes a short-lived session).
+    if (tokenHash) {
+      const { error: vErr } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "recovery",
+      });
+      if (vErr) {
+        setLoading(false);
+        toast.error("This reset link is invalid or has expired. Please request a new one.");
+        setTokenHash(null);
+        setMode("request");
+        return;
+      }
+    }
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) return toast.error(error.message);
