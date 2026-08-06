@@ -159,6 +159,11 @@ function ProjectDetail() {
             {isAssignedBiz && project.reassignment_requested_at && (
               <Badge variant="outline">Reassignment requested</Badge>
             )}
+            {isGov &&
+              project.approval_status === "approved" &&
+              ["assigned", "in_progress"].includes(project.project_status) && (
+                <MarkCompletedButton projectId={project.id} onDone={invalidate} />
+              )}
             {isGov && (
               <StatusActionsPanel
                 project={project}
@@ -559,6 +564,50 @@ function ResolveReassignmentButton({
     <Button variant="secondary" onClick={resolve} disabled={loading}>
       {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Reassign (unassign)
     </Button>
+  );
+}
+
+function MarkCompletedButton({ projectId, onDone }: { projectId: string; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const complete = async () => {
+    setLoading(true);
+    // Setting 'completed' fires the archive trigger, which flips it to 'archived'.
+    const { error } = await supabase
+      .from("projects")
+      .update({ project_status: "completed" })
+      .eq("id", projectId);
+    setLoading(false);
+    if (error) return toast.error(error.message);
+    toast.success("Project marked as completed");
+    setOpen(false);
+    onDone();
+  };
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="secondary">
+          <CheckCircle2 className="mr-2 h-4 w-4" />
+          Mark as Completed
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Mark project as completed?</DialogTitle>
+          <DialogDescription>
+            This closes and archives the project. It will move to the Completed list.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button onClick={complete} disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Mark completed
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

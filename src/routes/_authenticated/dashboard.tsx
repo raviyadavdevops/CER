@@ -7,6 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { formatINR, statusLabel } from "@/lib/haryana";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  Tooltip as UITooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   BarChart,
   Bar,
   XAxis,
@@ -86,27 +92,28 @@ function GovDashboard({ name }: { name: string }) {
     },
   });
   const { data: updates } = useQuery({
-    queryKey: ["updates", "pending"],
+    queryKey: ["updates", "status"],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("progress_updates")
-        .select("id")
-        .eq("verification_status", "pending");
+      const { data } = await supabase.from("progress_updates").select("verification_status");
       return data ?? [];
     },
   });
 
   const p = projects ?? [];
+  const u = updates ?? [];
   const stat = {
     total: p.length,
     under: p.filter((x) => x.approval_status === "under_approval").length,
     approved: p.filter((x) => x.approval_status === "approved").length,
     assigned: p.filter((x) => x.project_status === "assigned").length,
+    // Work in progress.
     active: p.filter((x) => x.project_status === "in_progress").length,
-    completed: p.filter((x) => x.project_status === "completed").length,
-    archived: p.filter((x) => x.project_status === "archived").length,
+    // Finished (completed projects auto-archive, so count both).
+    completed: p.filter((x) => ["completed", "archived"].includes(x.project_status)).length,
+    // Objections = progress updates that were rejected.
+    objections: u.filter((x) => x.verification_status === "rejected").length,
     reassignRequests: p.filter((x) => x.reassignment_requested_at).length,
-    pendingVer: updates?.length ?? 0,
+    pendingVer: u.filter((x) => x.verification_status === "pending").length,
   };
 
   // Budgets (all figures use the Allocated CER Budget of each project):
@@ -163,32 +170,71 @@ function GovDashboard({ name }: { name: string }) {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Tile icon={FolderKanban} label="Under Approval" value={stat.under} />
-            <Tile icon={Clock} label="Approved Projects" value={stat.approved} />
+            <Tile
+              icon={FolderKanban}
+              label="Under Approval"
+              value={stat.under}
+              hint="Projects awaiting SEAC approval."
+              to="/projects"
+              search={{ tab: "under" }}
+            />
+            <Tile
+              icon={Clock}
+              label="Approved Projects"
+              value={stat.approved}
+              hint="Projects approved by SEAC."
+              to="/projects"
+              search={{ tab: "approved" }}
+            />
             <Tile
               icon={CheckCircle2}
               label="Allocated to Proponent"
               value={stat.assigned}
               tone="secondary"
+              hint="Approved projects assigned to a business proponent."
+              to="/projects"
+              search={{ tab: "approved" }}
             />
             <Tile
               icon={FolderKanban}
               label="Unallocated Projects"
               value={stat.approved - stat.assigned}
+              hint="Approved projects not yet assigned to a proponent."
+              to="/projects"
+              search={{ tab: "approved" }}
             />
-            <Tile icon={ShieldCheck} label="Active Projects" value={stat.active} tone="warning" />
+            <Tile
+              icon={ShieldCheck}
+              label="Active Projects"
+              value={stat.active}
+              tone="warning"
+              hint="Projects with work currently in progress."
+              to="/projects"
+              search={{ tab: "all" }}
+            />
             <Tile
               icon={CheckCircle2}
               label="Objections Raised"
-              value={stat.completed}
+              value={stat.objections}
               tone="secondary"
+              hint="Progress updates that were objected to."
+              to="/notifications"
             />
-            <Tile icon={Archive} label="Completed Projects" value={stat.archived} />
+            <Tile
+              icon={Archive}
+              label="Completed Projects"
+              value={stat.completed}
+              hint="Projects that have been completed and archived."
+              to="/projects"
+              search={{ tab: "completed" }}
+            />
             <Tile
               icon={FolderKanban}
               label="Request for Reassignment"
               value={stat.reassignRequests}
               tone="warning"
+              hint="Assigned projects a business has requested to reassign."
+              to="/archive"
             />
           </div>
 
@@ -568,11 +614,17 @@ function Tile({
   label,
   value,
   tone,
+  hint,
+  to,
+  search,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   value: number;
   tone?: "secondary" | "warning";
+  hint?: string;
+  to?: string;
+  search?: Record<string, unknown>;
 }) {
   const bg =
     tone === "secondary"
@@ -580,8 +632,9 @@ function Tile({
       : tone === "warning"
         ? "bg-accent/20 text-accent-foreground"
         : "bg-primary/10 text-primary";
-  return (
-    <Card className="p-4">
+
+  const card = (
+    <Card className={`p-4 ${to ? "transition hover:border-primary hover:shadow-sm" : ""}`}>
       <div className="flex items-start justify-between">
         <div>
           <div className="text-xs text-muted-foreground">{label}</div>
@@ -592,6 +645,24 @@ function Tile({
         </div>
       </div>
     </Card>
+  );
+
+  const clickable = to ? (
+    <Link to={to as never} search={search as never} className="block">
+      {card}
+    </Link>
+  ) : (
+    card
+  );
+
+  if (!hint) return clickable;
+  return (
+    <TooltipProvider delayDuration={150}>
+      <UITooltip>
+        <TooltipTrigger asChild>{clickable}</TooltipTrigger>
+        <TooltipContent className="max-w-xs">{hint}</TooltipContent>
+      </UITooltip>
+    </TooltipProvider>
   );
 }
 function BudgetTile({

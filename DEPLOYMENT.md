@@ -123,6 +123,36 @@ always match wherever it's hosted.
 > it lets a reset be redirected to any Vercel site (token-capture risk). List
 > your specific domain(s).
 
+## Background jobs & auto-approval (important)
+
+Progress-update review has a **deadline-based auto-approval** so a project isn't
+blocked forever if an officer never reviews an update. This runs in the database,
+not the app.
+
+- **Defined in:** `supabase/migrations/20260723083727_4f3831ab-...sql`.
+- **Review deadline:** on insert, `public.tg_updates_set_review_deadline` stamps
+  each progress update with `review_deadline = created_at + review_period_days`,
+  read from `public.departments.review_period_days` (default **7 days**, per department).
+- **The job:** `private.run_auto_approvals()` runs on a **pg_cron** schedule named
+  `cer_auto_approvals`, **every 15 minutes** (`*/15 * * * *`). It finds progress
+  updates that are still `pending`, past their `review_deadline`, with **no
+  objection or info-request** raised, and flips them to `auto_approved`
+  ("Reviewed – No Objection (automatic)"), logs a review row, and notifies the business.
+- **Knock-on effect:** an approved/auto-approved **"Project Closed"** update
+  completes the project (migration `20260807130000_...sql`), so an unreviewed
+  closeout will **auto-complete** the project once its review deadline passes.
+
+To require explicit human approval instead (disable auto-approval), unschedule the
+cron job in the Supabase SQL editor:
+
+```sql
+select cron.unschedule('cer_auto_approvals');
+-- re-enable:
+select cron.schedule('cer_auto_approvals', '*/15 * * * *', 'select private.run_auto_approvals();');
+```
+
+Adjust the review window per department via `public.departments.review_period_days`.
+
 ## Environment variable reference
 
 | Variable                                                                                       | Used by                             | Set on Vercel? |

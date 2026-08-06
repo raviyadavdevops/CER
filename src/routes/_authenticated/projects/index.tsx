@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,12 +18,21 @@ import { HARYANA_DISTRICTS, CER_CATEGORIES, formatINR, statusLabel } from "@/lib
 import { useAuth } from "@/lib/use-auth";
 import { Plus, Search, MapPin } from "lucide-react";
 
+type ProjectTab = "approved" | "under" | "completed" | "all";
+
 export const Route = createFileRoute("/_authenticated/projects/")({
+  // ?tab= lets the dashboard tiles deep-link to a specific tab.
+  validateSearch: (s: Record<string, unknown>): { tab?: ProjectTab } =>
+    s.tab === "under" || s.tab === "completed" || s.tab === "all" || s.tab === "approved"
+      ? { tab: s.tab }
+      : {},
   component: ProjectsPage,
 });
 
 function ProjectsPage() {
   const { role } = useAuth();
+  const navigate = useNavigate();
+  const { tab } = Route.useSearch();
   const [q, setQ] = useState("");
   const [district, setDistrict] = useState<string>("all");
   const [category, setCategory] = useState<string>("all");
@@ -114,7 +123,12 @@ function ProjectsPage() {
         </div>
       </Card>
 
-      <Tabs defaultValue="approved">
+      <Tabs
+        value={tab ?? "approved"}
+        onValueChange={(v) =>
+          navigate({ to: "/projects", search: { tab: v as ProjectTab }, replace: true })
+        }
+      >
         <TabsList>
           <TabsTrigger value="approved">Approved ({approved.length})</TabsTrigger>
           <TabsTrigger value="under">Under Approval ({under.length})</TabsTrigger>

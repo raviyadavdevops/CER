@@ -50,3 +50,7 @@ For standing up a fresh environment (new Supabase project, Resend account, and
 domain, then deploying to Vercel), follow the step-by-step runbook in
 [DEPLOYMENT.md](DEPLOYMENT.md). Switching domains later needs no code changes —
 just update `APP_SITE_URL` / `APP_REDIRECT_URLS` and re-run `bun run email:resend`.
+
+Note: progress updates left unreviewed past their deadline are **auto-approved**
+by a scheduled database job — see
+[Background jobs & auto-approval](DEPLOYMENT.md#background-jobs--auto-approval-important).
