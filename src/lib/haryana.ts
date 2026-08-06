@@ -87,9 +87,11 @@ export const CER_DEPARTMENTS: { code: string; name: string }[] = [
 
 export function formatINR(n: number | null | undefined): string {
   const v = Number(n ?? 0);
-  if (v >= 1_00_00_000) return `₹${(v / 1_00_00_000).toFixed(2)} Cr`;
-  if (v >= 1_00_000) return `₹${(v / 1_00_000).toFixed(2)} L`;
-  return `₹${v.toLocaleString("en-IN")}`;
+  const sign = v < 0 ? "-" : "";
+  const a = Math.abs(v);
+  if (a >= 1_00_00_000) return `${sign}₹${(a / 1_00_00_000).toFixed(2)} Cr`;
+  if (a >= 1_00_000) return `${sign}₹${(a / 1_00_000).toFixed(2)} L`;
+  return `${sign}₹${a.toLocaleString("en-IN")}`;
 }
 
 export function statusLabel(s: string) {

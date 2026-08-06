@@ -151,6 +151,14 @@ function ProjectDetail() {
                 onDone={invalidate}
               />
             )}
+            {isAssignedBiz &&
+              !project.reassignment_requested_at &&
+              !["completed", "archived"].includes(project.project_status) && (
+                <RequestReassignmentDialog projectId={project.id} onDone={invalidate} />
+              )}
+            {isAssignedBiz && project.reassignment_requested_at && (
+              <Badge variant="outline">Reassignment requested</Badge>
+            )}
             {isGov && (
               <StatusActionsPanel
                 project={project}
@@ -162,8 +170,25 @@ function ProjectDetail() {
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <InfoTile label="Estimated Budget" value={formatINR(project.estimated_budget)} />
+      {project.reassignment_requested_at && (
+        <Card className="border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-semibold text-amber-900 dark:text-amber-200">
+                Reassignment requested
+              </div>
+              <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">
+                The assigned business requested reassignment on{" "}
+                {new Date(project.reassignment_requested_at).toLocaleDateString("en-IN")}.
+                {project.reassignment_reason ? ` Reason: ${project.reassignment_reason}` : ""}
+              </p>
+            </div>
+            {isGov && <ResolveReassignmentButton projectId={project.id} onDone={invalidate} />}
+          </div>
+        </Card>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <InfoTile label="Allocated CER Budget" value={formatINR(project.allocated_budget)} />
         <InfoTile
           label="Expected Completion"
@@ -448,6 +473,82 @@ function AssignDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RequestReassignmentDialog({
+  projectId,
+  onDone,
+}: {
+  projectId: string;
+  onDone: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [loading, setLoading] = useState(false);
+  const submit = async () => {
+    setLoading(true);
+    const { error } = await supabase.rpc("request_reassignment", {
+      _project_id: projectId,
+      _reason: reason.trim() || undefined,
+    });
+    setLoading(false);
+    if (error) return toast.error(error.message);
+    toast.success("Reassignment requested");
+    setOpen(false);
+    onDone();
+  };
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline">Request reassignment</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Request reassignment</DialogTitle>
+          <DialogDescription>
+            Ask the authority to reassign this project to another proponent.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+          <Label>Reason (optional)</Label>
+          <Textarea
+            rows={3}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Why does this project need to be reassigned?"
+          />
+        </div>
+        <DialogFooter>
+          <Button onClick={submit} disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit request
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ResolveReassignmentButton({
+  projectId,
+  onDone,
+}: {
+  projectId: string;
+  onDone: () => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const resolve = async () => {
+    setLoading(true);
+    const { error } = await supabase.rpc("resolve_reassignment", { _project_id: projectId });
+    setLoading(false);
+    if (error) return toast.error(error.message);
+    toast.success("Project unassigned and reopened for allocation");
+    onDone();
+  };
+  return (
+    <Button variant="secondary" onClick={resolve} disabled={loading}>
+      {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Reassign (unassign)
+    </Button>
   );
 }
 

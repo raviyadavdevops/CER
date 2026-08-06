@@ -184,8 +184,9 @@ function UserManagement() {
       _full_name: form.full_name,
       _org_name: form.org_name,
       _phone: form.phone,
-      _district: form.district,
-      _department_id: form.department_id,
+      // District + department only apply to department (officer) accounts.
+      _district: form.role === "department" ? form.district : "",
+      _department_id: form.role === "department" ? form.department_id : "",
       _status: form.status,
       _role: form.role === "none" ? "" : form.role,
       _is_admin: form.is_admin,
@@ -208,6 +209,16 @@ function UserManagement() {
     setDeleting(null);
     load();
   };
+
+  // The "organisation" field means different things per role.
+  const orgLabel =
+    form?.role === "government"
+      ? "Department / Authority"
+      : form?.role === "department"
+        ? "Officer designation"
+        : form?.role === "business"
+          ? "Company / Organisation"
+          : "Organisation";
 
   return (
     <div>
@@ -365,7 +376,7 @@ function UserManagement() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Organisation</Label>
+                <Label>{orgLabel}</Label>
                 <Input
                   value={form.org_name}
                   onChange={(e) => setForm({ ...form, org_name: e.target.value })}
@@ -377,50 +388,6 @@ function UserManagement() {
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label>District</Label>
-                  <Select
-                    value={form.district || DISTRICT_NONE}
-                    onValueChange={(v) =>
-                      setForm({ ...form, district: v === DISTRICT_NONE ? "" : v })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="—" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={DISTRICT_NONE}>—</SelectItem>
-                      {HARYANA_DISTRICTS.map((d) => (
-                        <SelectItem key={d} value={d}>
-                          {d}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-2">
-                  <Label>Department</Label>
-                  <Select
-                    value={form.department_id || DISTRICT_NONE}
-                    onValueChange={(v) =>
-                      setForm({ ...form, department_id: v === DISTRICT_NONE ? "" : v })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="—" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={DISTRICT_NONE}>—</SelectItem>
-                      {depts.map((d) => (
-                        <SelectItem key={d.id} value={d.id}>
-                          {d.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="grid gap-2">
@@ -457,6 +424,58 @@ function UserManagement() {
                   </Select>
                 </div>
               </div>
+
+              {/* Department + district apply only to department (officer) accounts. */}
+              {form.role === "department" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label>Department</Label>
+                    <Select
+                      value={form.department_id || DISTRICT_NONE}
+                      onValueChange={(v) =>
+                        setForm({ ...form, department_id: v === DISTRICT_NONE ? "" : v })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="—" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={DISTRICT_NONE}>—</SelectItem>
+                        {depts.map((d) => (
+                          <SelectItem key={d.id} value={d.id}>
+                            {d.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>District</Label>
+                    <Select
+                      value={form.district || DISTRICT_NONE}
+                      onValueChange={(v) =>
+                        setForm({ ...form, district: v === DISTRICT_NONE ? "" : v })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="All districts" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={DISTRICT_NONE}>All districts</SelectItem>
+                        {HARYANA_DISTRICTS.map((d) => (
+                          <SelectItem key={d} value={d}>
+                            {d}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Restricts this officer to projects in the selected district. Leave as “All
+                      districts” for no restriction.
+                    </p>
+                  </div>
+                </div>
+              )}
               <div className="flex items-center justify-between rounded-md border p-3">
                 <div>
                   <Label className="font-medium">Administrator</Label>

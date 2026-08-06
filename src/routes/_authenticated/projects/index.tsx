@@ -140,7 +140,6 @@ type ProjectRow = {
   description: string;
   category: string;
   district: string;
-  estimated_budget: number;
   allocated_budget: number;
   approval_status: string;
   project_status: string;
@@ -166,8 +165,6 @@ function Grid({ items, loading }: { items: ProjectRow[]; loading: boolean }) {
 
 function ProjectCard({ p }: { p: ProjectRow }) {
   const alloc = Number(p.allocated_budget ?? 0);
-  const est = Number(p.estimated_budget ?? 0);
-  const pct = est > 0 ? Math.min(100, Math.round((alloc / est) * 100)) : 0;
   return (
     <Link to="/projects/$code" params={{ code: p.project_code }}>
       <Card className="group h-full p-5 transition hover:border-primary hover:shadow-md">
@@ -186,15 +183,10 @@ function ProjectCard({ p }: { p: ProjectRow }) {
           </Badge>
         </div>
         <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{p.description || "—"}</p>
-        <div className="mt-4 space-y-1">
+        <div className="mt-4">
           <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Allocated / Estimated</span>
-            <span className="font-medium">
-              {formatINR(alloc)} / {formatINR(est)}
-            </span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+            <span className="text-muted-foreground">Allocated CER Budget</span>
+            <span className="font-medium">{formatINR(alloc)}</span>
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between text-xs">

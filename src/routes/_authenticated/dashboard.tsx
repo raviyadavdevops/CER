@@ -105,11 +105,19 @@ function GovDashboard({ name }: { name: string }) {
     active: p.filter((x) => x.project_status === "in_progress").length,
     completed: p.filter((x) => x.project_status === "completed").length,
     archived: p.filter((x) => x.project_status === "archived").length,
-    totalBudget: p.reduce((s, x) => s + Number(x.estimated_budget ?? 0), 0),
-    allocated: p.reduce((s, x) => s + Number(x.allocated_budget ?? 0), 0),
+    reassignRequests: p.filter((x) => x.reassignment_requested_at).length,
     pendingVer: updates?.length ?? 0,
   };
-  const remaining = stat.totalBudget - stat.allocated;
+
+  // Budgets (all figures use the Allocated CER Budget of each project):
+  //  - total      = every project's allocated budget
+  //  - allocated  = allocated budget of projects assigned to a proponent
+  //  - unallocated = the rest (total − allocated)
+  const totalCerBudget = p.reduce((s, x) => s + Number(x.allocated_budget ?? 0), 0);
+  const budgetAllocated = p
+    .filter((x) => x.assigned_business_id)
+    .reduce((s, x) => s + Number(x.allocated_budget ?? 0), 0);
+  const budgetUnallocated = totalCerBudget - budgetAllocated;
 
   // District rows: { district, total, [category]: count }
   const districtMap = new Map<string, Record<string, number>>();
@@ -176,13 +184,18 @@ function GovDashboard({ name }: { name: string }) {
               tone="secondary"
             />
             <Tile icon={Archive} label="Completed Projects" value={stat.archived} />
-            <Tile icon={FolderKanban} label="Request for Reassignment" value={stat.under} />
+            <Tile
+              icon={FolderKanban}
+              label="Request for Reassignment"
+              value={stat.reassignRequests}
+              tone="warning"
+            />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
-            <BudgetTile label="Total CER Budget" value={stat.totalBudget} />
-            <BudgetTile label="Budget Allocated" value={stat.allocated} tone="secondary" />
-            <BudgetTile label="Unallocated Budget" value={remaining} tone="accent" />
+            <BudgetTile label="Total CER Budget" value={totalCerBudget} />
+            <BudgetTile label="Budget Allocated" value={budgetAllocated} tone="secondary" />
+            <BudgetTile label="Unallocated Budget" value={budgetUnallocated} tone="accent" />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
