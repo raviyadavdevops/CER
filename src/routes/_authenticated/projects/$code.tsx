@@ -487,10 +487,11 @@ function RequestReassignmentDialog({
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
   const submit = async () => {
+    if (!reason.trim()) return toast.error("Please provide a reason for the reassignment request");
     setLoading(true);
     const { error } = await supabase.rpc("request_reassignment", {
       _project_id: projectId,
-      _reason: reason.trim() || undefined,
+      _reason: reason.trim(),
     });
     setLoading(false);
     if (error) return toast.error(error.message);
@@ -511,16 +512,19 @@ function RequestReassignmentDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label>Reason (optional)</Label>
+          <Label>
+            Reason <span className="text-destructive">*</span>
+          </Label>
           <Textarea
             rows={3}
+            required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Why does this project need to be reassigned?"
           />
         </div>
         <DialogFooter>
-          <Button onClick={submit} disabled={loading}>
+          <Button onClick={submit} disabled={loading || !reason.trim()}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit request
           </Button>
         </DialogFooter>

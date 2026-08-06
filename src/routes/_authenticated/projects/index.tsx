@@ -55,6 +55,7 @@ function ProjectsPage() {
     (p) => p.approval_status === "approved" && p.project_status !== "archived",
   );
   const under = filtered.filter((p) => p.approval_status === "under_approval");
+  const completed = filtered.filter((p) => p.project_status === "archived");
 
   return (
     <div className="space-y-6">
@@ -117,6 +118,7 @@ function ProjectsPage() {
         <TabsList>
           <TabsTrigger value="approved">Approved ({approved.length})</TabsTrigger>
           <TabsTrigger value="under">Under Approval ({under.length})</TabsTrigger>
+          <TabsTrigger value="completed">Completed ({completed.length})</TabsTrigger>
           <TabsTrigger value="all">All ({filtered.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="approved" className="mt-4">
@@ -124,6 +126,9 @@ function ProjectsPage() {
         </TabsContent>
         <TabsContent value="under" className="mt-4">
           <Grid items={under} loading={isLoading} />
+        </TabsContent>
+        <TabsContent value="completed" className="mt-4">
+          <Grid items={completed} loading={isLoading} />
         </TabsContent>
         <TabsContent value="all" className="mt-4">
           <Grid items={filtered} loading={isLoading} />

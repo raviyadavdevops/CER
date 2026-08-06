@@ -427,7 +427,7 @@ function UserManagement() {
 
               {/* Department + district apply only to department (officer) accounts. */}
               {form.role === "department" && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 items-start gap-4">
                   <div className="grid gap-2">
                     <Label>Department</Label>
                     <Select

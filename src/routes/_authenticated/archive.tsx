@@ -4,21 +4,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatINR } from "@/lib/haryana";
-import { Archive } from "lucide-react";
+import { Repeat } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/archive")({
-  component: ArchivePage,
+  component: ReassignmentPage,
 });
 
-function ArchivePage() {
+function ReassignmentPage() {
   const { data, isLoading } = useQuery({
-    queryKey: ["projects", "archived"],
+    queryKey: ["projects", "reassignment-requests"],
     queryFn: async () => {
       const { data } = await supabase
         .from("projects")
         .select("*")
-        .eq("project_status", "archived")
-        .order("archived_at", { ascending: false });
+        .not("reassignment_requested_at", "is", null)
+        .order("reassignment_requested_at", { ascending: false });
       return data ?? [];
     },
   });
@@ -26,11 +26,11 @@ function ArchivePage() {
     <div className="space-y-6">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <Archive className="h-6 w-6" />
+          <Repeat className="h-6 w-6" />
           Project Reassignment
         </h1>
         <p className="text-sm text-muted-foreground">
-          Reassigned projects — permanent, searchable record.
+          Projects a business has requested to be reassigned. Open a project to reassign it.
         </p>
       </div>
       {isLoading ? (
@@ -46,12 +46,17 @@ function ArchivePage() {
                   <Badge>{p.category}</Badge>
                   <Badge variant="outline">{p.district}</Badge>
                 </div>
+                {p.reassignment_reason && (
+                  <p className="mt-3 line-clamp-3 text-sm text-muted-foreground">
+                    “{p.reassignment_reason}”
+                  </p>
+                )}
                 <div className="mt-3 text-xs text-muted-foreground">
                   Allocated: {formatINR(p.allocated_budget)}
                 </div>
-                {p.archived_at && (
+                {p.reassignment_requested_at && (
                   <div className="text-xs text-muted-foreground">
-                    Archived: {new Date(p.archived_at).toLocaleDateString("en-IN")}
+                    Requested: {new Date(p.reassignment_requested_at).toLocaleDateString("en-IN")}
                   </div>
                 )}
               </Card>
@@ -59,7 +64,7 @@ function ArchivePage() {
           ))}
           {(data ?? []).length === 0 && (
             <div className="col-span-full rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">
-              No reassigned projects yet.
+              No reassignment requests.
             </div>
           )}
         </div>
