@@ -57,6 +57,25 @@ export const MILESTONES = [
   "Project Closed",
 ] as const;
 
+// Progress % is implied by the milestone (no separate manual field).
+export const MILESTONE_PERCENT: Record<string, number> = {
+  "Project Assigned": 0,
+  "Site Handover": 5,
+  "Work Started": 10,
+  "Procurement Completed": 15,
+  "Construction Started": 20,
+  "25% Complete": 25,
+  "50% Complete": 50,
+  "75% Complete": 75,
+  "Work Completed": 100,
+  "Final Inspection": 100,
+  "Project Closed": 100,
+};
+
+export function milestonePercent(m: string): number {
+  return MILESTONE_PERCENT[m] ?? 0;
+}
+
 export const PROPOSAL_SOURCES = ["government", "business", "community"] as const;
 
 export const GOVT_DEPARTMENTS = [

@@ -222,6 +222,8 @@ export type Database = {
       progress_updates: {
         Row: {
           auto_approved: boolean;
+          business_responded_at: string | null;
+          business_response: string | null;
           business_user_id: string;
           created_at: string;
           description: string;
@@ -239,6 +241,8 @@ export type Database = {
         };
         Insert: {
           auto_approved?: boolean;
+          business_responded_at?: string | null;
+          business_response?: string | null;
           business_user_id: string;
           created_at?: string;
           description?: string;
@@ -256,6 +260,8 @@ export type Database = {
         };
         Update: {
           auto_approved?: boolean;
+          business_responded_at?: string | null;
+          business_response?: string | null;
           business_user_id?: string;
           created_at?: string;
           description?: string;
@@ -486,12 +492,17 @@ export type Database = {
         Args: { _note?: string; _target: string };
         Returns: undefined;
       };
+      reject_reassignment: { Args: { _project_id: string }; Returns: undefined };
       request_reassignment: {
         Args: { _project_id: string; _reason?: string };
         Returns: undefined;
       };
       resolve_reassignment: {
         Args: { _project_id: string };
+        Returns: undefined;
+      };
+      respond_to_review: {
+        Args: { _response: string; _update_id: string };
         Returns: undefined;
       };
     };

@@ -26,7 +26,7 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { formatINR, statusLabel, MILESTONES } from "@/lib/haryana";
+import { formatINR, statusLabel, MILESTONES, milestonePercent } from "@/lib/haryana";
 import { toast } from "sonner";
 import {
   MapPin,
@@ -183,7 +183,12 @@ function ProjectDetail() {
                 {project.reassignment_reason ? ` Reason: ${project.reassignment_reason}` : ""}
               </p>
             </div>
-            {isGov && <ResolveReassignmentButton projectId={project.id} onDone={invalidate} />}
+            {isGov && (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <ResolveReassignmentButton projectId={project.id} onDone={invalidate} />
+                <RejectReassignmentButton projectId={project.id} onDone={invalidate} />
+              </div>
+            )}
           </div>
         </Card>
       )}
@@ -244,6 +249,7 @@ function ProjectDetail() {
                 key={u.id}
                 update={u}
                 isGov={isGov}
+                isAssignedBiz={isAssignedBiz}
                 onVerify={() => qc.invalidateQueries({ queryKey: ["project", code, "updates"] })}
               />
             ))}
@@ -556,11 +562,33 @@ function ResolveReassignmentButton({
   );
 }
 
+function RejectReassignmentButton({
+  projectId,
+  onDone,
+}: {
+  projectId: string;
+  onDone: () => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const reject = async () => {
+    setLoading(true);
+    const { error } = await supabase.rpc("reject_reassignment", { _project_id: projectId });
+    setLoading(false);
+    if (error) return toast.error(error.message);
+    toast.success("Reassignment request declined");
+    onDone();
+  };
+  return (
+    <Button variant="outline" onClick={reject} disabled={loading}>
+      {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Reject request
+    </Button>
+  );
+}
+
 function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   const [milestone, setMilestone] = useState<string>(MILESTONES[0]);
   const [description, setDescription] = useState("");
-  const [percent, setPercent] = useState<number>(0);
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -592,7 +620,7 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
       business_user_id: uid,
       milestone: milestone as never,
       description,
-      progress_percent: percent,
+      progress_percent: milestonePercent(milestone),
       media_urls: urls,
     });
     setLoading(false);
@@ -600,7 +628,7 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
     toast.success("Update submitted for verification");
     setOpen(false);
     setDescription("");
-    setPercent(0);
+    setMilestone(MILESTONES[0]);
     setFiles([]);
     onDone();
   };
@@ -632,6 +660,9 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
                 ))}
               </SelectContent>
             </Select>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Progress: {milestonePercent(milestone)}% (set automatically from the milestone)
+            </p>
           </div>
           <div>
             <Label>Description</Label>
@@ -639,16 +670,6 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <div>
-            <Label>Progress %</Label>
-            <Input
-              type="number"
-              min={0}
-              max={100}
-              value={percent}
-              onChange={(e) => setPercent(Number(e.target.value))}
             />
           </div>
           <div>
@@ -677,6 +698,7 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
 function UpdateCard({
   update,
   isGov,
+  isAssignedBiz,
   onVerify,
 }: {
   update: {
@@ -687,13 +709,34 @@ function UpdateCard({
     update_date: string;
     verification_status: string;
     verifier_comment: string | null;
+    business_response: string | null;
     media_urls: string[] | null;
   };
   isGov: boolean;
+  isAssignedBiz: boolean;
   onVerify: () => void;
 }) {
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
+  const [respondOpen, setRespondOpen] = useState(false);
+  const [response, setResponse] = useState("");
+  const [responding, setResponding] = useState(false);
+
+  const respond = async () => {
+    if (!response.trim()) return toast.error("Please enter a response");
+    setResponding(true);
+    const { error } = await supabase.rpc("respond_to_review", {
+      _update_id: update.id,
+      _response: response.trim(),
+    });
+    setResponding(false);
+    if (error) return toast.error(error.message);
+    toast.success("Response submitted");
+    setRespondOpen(false);
+    setResponse("");
+    onVerify();
+  };
+
   const verify = async (status: "approved" | "rejected" | "info_requested") => {
     setLoading(true);
     const { data: s } = await supabase.auth.getSession();
@@ -758,7 +801,45 @@ function UpdateCard({
           <b>Officer comment:</b> {update.verifier_comment}
         </div>
       )}
-      {isGov && update.verification_status === "pending" && (
+      {update.business_response && (
+        <div className="mt-2 rounded-md bg-primary/5 p-3 text-xs">
+          <b>Business response:</b> {update.business_response}
+        </div>
+      )}
+
+      {isAssignedBiz && ["info_requested", "rejected"].includes(update.verification_status) && (
+        <div className="mt-4 border-t pt-4">
+          <Dialog open={respondOpen} onOpenChange={setRespondOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="outline">
+                {update.business_response ? "Update response" : "Respond"}
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Respond to the authority</DialogTitle>
+                <DialogDescription>
+                  Provide the requested information or address the objection. The authority will
+                  review it and close the request.
+                </DialogDescription>
+              </DialogHeader>
+              <Textarea
+                rows={4}
+                value={response}
+                onChange={(e) => setResponse(e.target.value)}
+                placeholder="Your response…"
+              />
+              <DialogFooter>
+                <Button onClick={respond} disabled={responding || !response.trim()}>
+                  {responding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit response
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
+
+      {isGov && ["pending", "info_requested", "rejected"].includes(update.verification_status) && (
         <div className="mt-4 space-y-2 border-t pt-4">
           <Textarea
             placeholder="Comment (optional)"
@@ -769,7 +850,7 @@ function UpdateCard({
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => verify("approved")} disabled={loading}>
               <CheckCircle2 className="mr-1 h-3 w-3" />
-              Approve
+              {update.verification_status === "pending" ? "Approve" : "Approve & close"}
             </Button>
             <Button
               size="sm"
@@ -778,7 +859,7 @@ function UpdateCard({
               disabled={loading}
             >
               <XCircle className="mr-1 h-3 w-3" />
-              Reject
+              Object
             </Button>
             <Button
               size="sm"
