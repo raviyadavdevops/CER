@@ -44,11 +44,10 @@ function NewProject() {
     category: CER_CATEGORIES[0] as string,
     district: HARYANA_DISTRICTS[0] as string,
     village_town: "",
-    estimated_budget: "",
     allocated_budget: "",
     proposal_source: "government",
     government_department: GOVT_DEPARTMENTS[0] as string,
-    pending_department: "",
+    notes: "",
     expected_completion: "",
     approval_status: "under_approval",
   });
@@ -66,12 +65,11 @@ function NewProject() {
         category: f.category as never,
         district: f.district as never,
         village_town: f.village_town || null,
-        estimated_budget: Number(f.estimated_budget || 0),
         allocated_budget: Number(f.allocated_budget || 0),
         proposal_source: f.proposal_source as never,
         approval_status: f.approval_status as never,
-        pending_department:
-          f.approval_status === "under_approval" ? f.pending_department || null : null,
+        // `pending_department` column is reused to store free-text "Additional notes".
+        pending_department: f.notes || null,
         government_department: f.government_department,
         expected_completion: f.expected_completion || null,
         project_status: f.approval_status === "approved" ? "approved" : "proposed",
@@ -143,20 +141,11 @@ function NewProject() {
               <Input value={f.village_town} onChange={(e) => set("village_town", e.target.value)} />
             </div>
             <div>
-              <Label>Expected Completion</Label>
+              <Label>Expected Completion (optional)</Label>
               <Input
                 type="date"
                 value={f.expected_completion}
                 onChange={(e) => set("expected_completion", e.target.value)}
-              />
-            </div>
-            <div>
-              <Label>Estimated Budget (₹)</Label>
-              <Input
-                type="number"
-                min="0"
-                value={f.estimated_budget}
-                onChange={(e) => set("estimated_budget", e.target.value)}
               />
             </div>
             <div>
@@ -171,7 +160,7 @@ function NewProject() {
             <div>
               <Label>Proposal source</Label>
               <Select value={f.proposal_source} onValueChange={(v) => set("proposal_source", v)}>
-                <SelectTrigger>
+                <SelectTrigger className="capitalize">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -213,16 +202,16 @@ function NewProject() {
                 </SelectContent>
               </Select>
             </div>
-            {f.approval_status === "under_approval" && (
-              <div>
-                <Label>Pending Department</Label>
-                <Input
-                  value={f.pending_department}
-                  onChange={(e) => set("pending_department", e.target.value)}
-                  placeholder="e.g. Finance"
-                />
-              </div>
-            )}
+          </div>
+
+          <div>
+            <Label>Additional notes</Label>
+            <Textarea
+              rows={3}
+              value={f.notes}
+              onChange={(e) => set("notes", e.target.value)}
+              placeholder="Any additional context or notes about this project (optional)"
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

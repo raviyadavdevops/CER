@@ -125,13 +125,13 @@ always match wherever it's hosted.
 
 ## Environment variable reference
 
-| Variable | Used by | Set on Vercel? |
-|---|---|---|
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_ID` | App (SSR / server functions) | ✅ |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` | App (client bundle, build-time) | ✅ |
-| `SUPABASE_ACCESS_TOKEN` | Supabase CLI + `email:*` scripts | ❌ local only |
-| `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_FROM_NAME` | `email:resend` (sets Supabase SMTP) | ❌ local only |
-| `APP_SITE_URL`, `APP_REDIRECT_URLS` | `email:*` scripts | ❌ local only |
+| Variable                                                                                       | Used by                             | Set on Vercel? |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------- | -------------- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_ID` | App (SSR / server functions)        | ✅             |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`               | App (client bundle, build-time)     | ✅             |
+| `SUPABASE_ACCESS_TOKEN`                                                                        | Supabase CLI + `email:*` scripts    | ❌ local only  |
+| `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_FROM_NAME`                                            | `email:resend` (sets Supabase SMTP) | ❌ local only  |
+| `APP_SITE_URL`, `APP_REDIRECT_URLS`                                                            | `email:*` scripts                   | ❌ local only  |
 
 The app never calls Resend directly — Resend is wired in as Supabase's SMTP
 provider, so only the config script needs the Resend key.

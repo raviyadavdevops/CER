@@ -145,7 +145,11 @@ function ProjectDetail() {
           </div>
           <div className="flex flex-wrap gap-2">
             {isGov && project.approval_status === "approved" && !project.assigned_business_id && (
-              <AssignDialog projectId={project.id} onDone={invalidate} />
+              <AssignDialog
+                projectId={project.id}
+                expectedCompletion={project.expected_completion}
+                onDone={invalidate}
+              />
             )}
             {isGov && (
               <StatusActionsPanel
@@ -182,7 +186,7 @@ function ProjectDetail() {
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Government Department" value={project.government_department ?? "—"} />
               <Field label="Proposal Source" value={statusLabel(project.proposal_source)} />
-              <Field label="Pending Department" value={project.pending_department ?? "—"} />
+              <Field label="Additional notes" value={project.pending_department ?? "—"} />
               <Field label="Assigned Business" value={business?.name ?? "—"} icon={Building2} />
               <Field
                 label="Created"
@@ -359,9 +363,19 @@ function Timeline({
   );
 }
 
-function AssignDialog({ projectId, onDone }: { projectId: string; onDone: () => void }) {
+function AssignDialog({
+  projectId,
+  expectedCompletion,
+  onDone,
+}: {
+  projectId: string;
+  expectedCompletion: string | null;
+  onDone: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [businessId, setBusinessId] = useState<string>("");
+  // Expected completion is optional at creation but required to assign.
+  const [expected, setExpected] = useState<string>(expectedCompletion ?? "");
   const [loading, setLoading] = useState(false);
   const { data: businesses } = useQuery({
     queryKey: ["businesses"],
@@ -370,10 +384,16 @@ function AssignDialog({ projectId, onDone }: { projectId: string; onDone: () => 
   });
   const assign = async () => {
     if (!businessId) return;
+    if (!expected)
+      return toast.error("An expected completion date is required to assign a project");
     setLoading(true);
     const { error } = await supabase
       .from("projects")
-      .update({ assigned_business_id: businessId, project_status: "assigned" })
+      .update({
+        assigned_business_id: businessId,
+        project_status: "assigned",
+        expected_completion: expected,
+      })
       .eq("id", projectId);
     setLoading(false);
     if (error) return toast.error(error.message);
@@ -390,28 +410,39 @@ function AssignDialog({ projectId, onDone }: { projectId: string; onDone: () => 
         <DialogHeader>
           <DialogTitle>Assign Business Proponent</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
-          <Label>Select business</Label>
-          <Select value={businessId} onValueChange={setBusinessId}>
-            <SelectTrigger>
-              <SelectValue placeholder="Choose a registered business" />
-            </SelectTrigger>
-            <SelectContent>
-              {(businesses ?? []).map((b) => (
-                <SelectItem key={b.id} value={b.id}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {(businesses ?? []).length === 0 && (
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>Select business</Label>
+            <Select value={businessId} onValueChange={setBusinessId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a registered business" />
+              </SelectTrigger>
+              <SelectContent>
+                {(businesses ?? []).map((b) => (
+                  <SelectItem key={b.id} value={b.id}>
+                    {b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {(businesses ?? []).length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                No businesses registered yet. A business account must sign up first.
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label>
+              Expected completion date <span className="text-destructive">*</span>
+            </Label>
+            <Input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} />
             <p className="text-xs text-muted-foreground">
-              No businesses registered yet. A business account must sign up first.
+              Required before a project can be assigned.
             </p>
-          )}
+          </div>
         </div>
         <DialogFooter>
-          <Button onClick={assign} disabled={!businessId || loading}>
+          <Button onClick={assign} disabled={!businessId || !expected || loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Assign
           </Button>
         </DialogFooter>
@@ -842,7 +873,6 @@ function StatusActionDialog({
         : "approved";
       update.approval_status = newApproval;
       update.project_status = newStatus;
-      update.pending_department = null;
     } else if (action === "revert_to_under_approval") {
       newApproval = "under_approval";
       newStatus = "proposed";
