@@ -233,6 +233,7 @@ export type Database = {
           progress_percent: number;
           project_id: string;
           review_deadline: string | null;
+          review_thread: Json;
           update_date: string;
           verification_status: Database["public"]["Enums"]["verification_status"];
           verified_at: string | null;
@@ -252,6 +253,7 @@ export type Database = {
           progress_percent?: number;
           project_id: string;
           review_deadline?: string | null;
+          review_thread?: Json;
           update_date?: string;
           verification_status?: Database["public"]["Enums"]["verification_status"];
           verified_at?: string | null;
@@ -271,6 +273,7 @@ export type Database = {
           progress_percent?: number;
           project_id?: string;
           review_deadline?: string | null;
+          review_thread?: Json;
           update_date?: string;
           verification_status?: Database["public"]["Enums"]["verification_status"];
           verified_at?: string | null;
@@ -509,7 +512,7 @@ export type Database = {
     Enums: {
       account_status: "pending" | "approved" | "rejected";
       app_role: "government" | "business" | "department" | "admin";
-      approval_status: "under_approval" | "approved" | "rejected";
+      approval_status: "under_approval" | "approved" | "rejected" | "needs_revision";
       cer_category:
         | "Drinking Water"
         | "Sanitation"
@@ -583,7 +586,12 @@ export type Database = {
         | "reject"
         | "request_modifications"
         | "assign"
-        | "other";
+        | "other"
+        | "reopen"
+        | "resubmit"
+        | "work_started"
+        | "completed"
+        | "decline";
       verification_status: "pending" | "approved" | "rejected" | "info_requested" | "auto_approved";
     };
     CompositeTypes: {
@@ -708,7 +716,7 @@ export const Constants = {
     Enums: {
       account_status: ["pending", "approved", "rejected"],
       app_role: ["government", "business", "department", "admin"],
-      approval_status: ["under_approval", "approved", "rejected"],
+      approval_status: ["under_approval", "approved", "rejected", "needs_revision"],
       cer_category: [
         "Drinking Water",
         "Sanitation",
@@ -786,6 +794,11 @@ export const Constants = {
         "request_modifications",
         "assign",
         "other",
+        "reopen",
+        "resubmit",
+        "work_started",
+        "completed",
+        "decline",
       ],
       verification_status: ["pending", "approved", "rejected", "info_requested", "auto_approved"],
     },

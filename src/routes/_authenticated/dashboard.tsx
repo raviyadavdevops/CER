@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
@@ -17,12 +17,12 @@ import {
   Bar,
   XAxis,
   YAxis,
+  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   PieChart,
   Pie,
   Cell,
-  Legend,
   Sector,
   type TooltipProps,
 } from "recharts";
@@ -37,24 +37,34 @@ type PieActiveShapeProps = {
 };
 import { CER_CATEGORIES, type CerCategory } from "@/lib/haryana";
 
-const CATEGORY_COLORS: Record<string, string> = {
-  "Drinking Water": "hsl(200, 75%, 50%)",
-  Sanitation: "hsl(180, 55%, 40%)",
-  Education: "hsl(45, 90%, 55%)",
-  Healthcare: "hsl(0, 70%, 55%)",
-  "Environment & Plantation": "hsl(140, 55%, 42%)",
-  "Skill Development": "hsl(25, 80%, 55%)",
-  "Rural Infrastructure": "hsl(220, 45%, 50%)",
-  "Renewable Energy": "hsl(55, 85%, 50%)",
-  "Community Buildings": "hsl(15, 55%, 45%)",
-  "Women Empowerment": "hsl(320, 60%, 55%)",
-  "Livelihood Development": "hsl(280, 50%, 55%)",
-  "Waste Management": "hsl(90, 50%, 45%)",
-  "Biodiversity Conservation": "hsl(160, 60%, 40%)",
-  "Sports Infrastructure": "hsl(240, 55%, 55%)",
-  "Digital Infrastructure": "hsl(260, 60%, 50%)",
+// Monochromatic blue gradient in the app's primary hue (oklch hue 255).
+// Each category maps to a shade by its position, so colours are consistent
+// across the bar and pie charts and read as one cohesive palette.
+// Soft pastel palette drawn from the app's theme families — blue (primary),
+// green (secondary) and amber (accent) plus their neighbours. High lightness,
+// moderate saturation so it echoes the icon tones without going vibrant.
+// Ordered to alternate across families for adjacent contrast.
+const CATEGORY_PALETTE = [
+  "hsl(222 55% 80%)", // theme blue
+  "hsl(40 68% 76%)", // theme amber
+  "hsl(150 40% 74%)", // theme green
+  "hsl(200 55% 78%)", // sky
+  "hsl(48 62% 75%)", // gold
+  "hsl(170 40% 73%)", // teal
+  "hsl(240 50% 82%)", // periwinkle
+  "hsl(28 66% 77%)", // orange
+  "hsl(110 36% 74%)", // sage
+  "hsl(210 52% 80%)", // steel blue
+  "hsl(35 66% 78%)", // apricot
+  "hsl(158 42% 75%)", // mint
+  "hsl(250 46% 82%)", // indigo
+  "hsl(55 58% 76%)", // honey
+  "hsl(165 40% 72%)", // teal-green
+];
+const categoryColor = (name: string) => {
+  const idx = Math.max(0, CER_CATEGORIES.indexOf(name as CerCategory));
+  return CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length];
 };
-const categoryColor = (name: string) => CATEGORY_COLORS[name] ?? "hsl(220, 15%, 55%)";
 import {
   FolderKanban,
   Clock,
@@ -83,6 +93,7 @@ function DashboardPage() {
 }
 
 function GovDashboard({ name }: { name: string }) {
+  const navigate = useNavigate();
   const { data: projects, isLoading } = useQuery({
     queryKey: ["projects", "all"],
     queryFn: async () => {
@@ -104,8 +115,20 @@ function GovDashboard({ name }: { name: string }) {
   const stat = {
     total: p.length,
     under: p.filter((x) => x.approval_status === "under_approval").length,
-    approved: p.filter((x) => x.approval_status === "approved").length,
-    assigned: p.filter((x) => x.project_status === "assigned").length,
+    // Approved and still live (excludes completed/archived) — matches the
+    // Projects "Approved" tab so the tile and the list agree.
+    approved: p.filter((x) => x.approval_status === "approved" && x.project_status !== "archived")
+      .length,
+    // Allocated = a business proponent is assigned and the project isn't yet
+    // completed/archived (covers both "assigned" and "in_progress").
+    allocated: p.filter((x) => x.assigned_business_id && x.project_status !== "archived").length,
+    // Unallocated = approved, no proponent yet, and not completed/archived.
+    unallocated: p.filter(
+      (x) =>
+        x.approval_status === "approved" &&
+        !x.assigned_business_id &&
+        x.project_status !== "archived",
+    ).length,
     // Work in progress.
     active: p.filter((x) => x.project_status === "in_progress").length,
     // Finished (completed projects auto-archive, so count both).
@@ -189,19 +212,19 @@ function GovDashboard({ name }: { name: string }) {
             <Tile
               icon={CheckCircle2}
               label="Allocated to Proponent"
-              value={stat.assigned}
+              value={stat.allocated}
               tone="secondary"
               hint="Approved projects assigned to a business proponent."
               to="/projects"
-              search={{ tab: "approved" }}
+              search={{ tab: "allocated" }}
             />
             <Tile
               icon={FolderKanban}
               label="Unallocated Projects"
-              value={stat.approved - stat.assigned}
+              value={stat.unallocated}
               hint="Approved projects not yet assigned to a proponent."
               to="/projects"
-              search={{ tab: "approved" }}
+              search={{ tab: "unallocated" }}
             />
             <Tile
               icon={ShieldCheck}
@@ -210,7 +233,7 @@ function GovDashboard({ name }: { name: string }) {
               tone="warning"
               hint="Projects with work currently in progress."
               to="/projects"
-              search={{ tab: "all" }}
+              search={{ tab: "active" }}
             />
             <Tile
               icon={CheckCircle2}
@@ -248,25 +271,45 @@ function GovDashboard({ name }: { name: string }) {
             <Card className="p-6">
               <h3 className="font-semibold">Projects by district & category</h3>
               <p className="text-xs text-muted-foreground">
-                Hover a segment for category details, or the bar for the district summary.
+                Click a district to view its projects; hover for the category breakdown.
               </p>
-              <div className="mt-4 h-80">
+              <div className="mt-4 h-80 cursor-pointer text-muted-foreground">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={byDistrict} margin={{ top: 8, right: 8, bottom: 8, left: 0 }}>
+                  <BarChart
+                    data={byDistrict}
+                    margin={{ top: 8, right: 8, bottom: 8, left: 0 }}
+                    onClick={(s) => {
+                      const d = (s as { activeLabel?: string } | null)?.activeLabel;
+                      if (d) navigate({ to: "/projects", search: { tab: "all", district: d } });
+                    }}
+                  >
+                    <CartesianGrid
+                      vertical={false}
+                      strokeDasharray="3 3"
+                      stroke="currentColor"
+                      strokeOpacity={0.15}
+                    />
                     <XAxis
                       dataKey="district"
-                      fontSize={11}
+                      tick={{ fill: "currentColor", fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
                       angle={-30}
                       textAnchor="end"
                       height={70}
                       interval={0}
                     />
-                    <YAxis fontSize={11} allowDecimals={false} />
+                    <YAxis
+                      tick={{ fill: "currentColor", fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      allowDecimals={false}
+                      width={28}
+                    />
                     <Tooltip
-                      cursor={{ fill: "hsl(var(--muted) / 0.3)", opacity: 0.3 }}
+                      cursor={{ fill: "currentColor", opacity: 0.06 }}
                       content={<StackedDistrictTooltip totalProjects={totalProjects} />}
                     />
-                    <Legend wrapperStyle={{ fontSize: 10 }} iconSize={10} />
                     {activeCategories.map((cat, i) => (
                       <Bar
                         key={cat}
@@ -284,20 +327,25 @@ function GovDashboard({ name }: { name: string }) {
             </Card>
             <Card className="p-6">
               <h3 className="font-semibold">Projects by category</h3>
-              <div className="mt-4 h-80">
+              <p className="text-xs text-muted-foreground">
+                Click a category to view its projects; hover for the count.
+              </p>
+              <div className="mt-4 h-80 cursor-pointer text-muted-foreground">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
+                  <PieChart margin={{ top: 12, right: 12, bottom: 12, left: 12 }}>
                     <Pie
                       data={byCategory}
                       dataKey="value"
                       nameKey="name"
-                      outerRadius={95}
-                      innerRadius={40}
+                      outerRadius={70}
+                      innerRadius={34}
                       paddingAngle={1}
-                      labelLine={{ stroke: "hsl(var(--muted-foreground))", strokeWidth: 0.5 }}
-                      label={({ name, percent }) =>
-                        (percent ?? 0) >= 0.04 ? `${name} ${Math.round((percent ?? 0) * 100)}%` : ""
-                      }
+                      labelLine={renderPieLabelLine as never}
+                      label={renderPieLabel as never}
+                      onClick={(slice) => {
+                        const c = (slice as { name?: string } | null)?.name;
+                        if (c) navigate({ to: "/projects", search: { tab: "all", category: c } });
+                      }}
                       isAnimationActive
                       animationDuration={400}
                       activeShape={
@@ -333,6 +381,71 @@ function GovDashboard({ name }: { name: string }) {
         </>
       )}
     </div>
+  );
+}
+
+// Pie labels placed next to each slice with a short leader line. Tiny slices
+// (<3%) are skipped, and any label that would run past the chart edge is hidden
+// (label AND its line) so nothing ever renders cut off (e.g. when zoomed).
+type PieLabelProps = {
+  cx: number;
+  cy: number;
+  midAngle: number;
+  outerRadius: number;
+  name: string;
+  percent: number;
+};
+function pieLabelGeom(p: PieLabelProps) {
+  if ((p.percent ?? 0) < 0.03) return null;
+  const RAD = Math.PI / 180;
+  const cos = Math.cos(-p.midAngle * RAD);
+  const sin = Math.sin(-p.midAngle * RAD);
+  const x = p.cx + (p.outerRadius + 14) * cos;
+  const y = p.cy + (p.outerRadius + 14) * sin;
+  const onRight = x >= p.cx;
+  const estWidth = p.name.length * 5.6 + 4; // rough text width at 10px
+  const chartWidth = p.cx * 2;
+  if (onRight && x + estWidth > chartWidth - 2) return null;
+  if (!onRight && x - estWidth < 2) return null;
+  return {
+    x,
+    y,
+    onRight,
+    line: {
+      x1: p.cx + (p.outerRadius + 2) * cos,
+      y1: p.cy + (p.outerRadius + 2) * sin,
+      x2: p.cx + (p.outerRadius + 11) * cos,
+      y2: p.cy + (p.outerRadius + 11) * sin,
+    },
+  };
+}
+function renderPieLabel(props: PieLabelProps) {
+  const g = pieLabelGeom(props);
+  if (!g) return null;
+  return (
+    <text
+      x={g.x}
+      y={g.y}
+      textAnchor={g.onRight ? "start" : "end"}
+      dominantBaseline="central"
+      fill="currentColor"
+      fontSize={10}
+    >
+      {props.name}
+    </text>
+  );
+}
+function renderPieLabelLine(props: PieLabelProps) {
+  const g = pieLabelGeom(props);
+  if (!g) return null;
+  return (
+    <polyline
+      points={`${g.line.x1},${g.line.y1} ${g.line.x2},${g.line.y2}`}
+      stroke="currentColor"
+      strokeOpacity={0.4}
+      strokeWidth={1}
+      fill="none"
+    />
   );
 }
 

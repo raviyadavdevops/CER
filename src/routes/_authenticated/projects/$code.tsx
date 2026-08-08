@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
 import { Card } from "@/components/ui/card";
@@ -44,7 +44,22 @@ import {
   History,
 } from "lucide-react";
 
-type StatusAction = "approve" | "revert_to_under_approval" | "reject" | "request_modifications";
+type ReviewThreadEntry = {
+  role: "government" | "business";
+  kind: string; // info_request | objection | comment | response
+  author: string;
+  message: string;
+  at: string;
+};
+
+type StatusAction =
+  | "approve"
+  | "revert_to_under_approval"
+  | "reject"
+  | "request_modifications"
+  | "reopen"
+  | "resubmit"
+  | "decline";
 
 export const Route = createFileRoute("/_authenticated/projects/$code")({
   component: ProjectDetail,
@@ -81,6 +96,25 @@ function ProjectDetail() {
       return data ?? [];
     },
   });
+
+  // Opening a project reads its notifications. Marks the SAME rows the header
+  // bell and the tile badges read, then refreshes both so they clear in sync.
+  const projectId = project?.id;
+  useEffect(() => {
+    if (!projectId) return;
+    (async () => {
+      const { data } = await supabase
+        .from("notifications")
+        .update({ read: true })
+        .eq("project_id", projectId)
+        .eq("read", false)
+        .select("id");
+      if (data && data.length > 0) {
+        qc.invalidateQueries({ queryKey: ["notifications-feed"] });
+        qc.invalidateQueries({ queryKey: ["notifications", "unread-by-project"] });
+      }
+    })();
+  }, [projectId, qc]);
 
   const { data: business } = useQuery({
     queryKey: ["biz", project?.assigned_business_id],
@@ -252,7 +286,10 @@ function ProjectDetail() {
             {(updates ?? []).map((u) => (
               <UpdateCard
                 key={u.id}
-                update={u}
+                update={{
+                  ...u,
+                  review_thread: (u.review_thread ?? null) as ReviewThreadEntry[] | null,
+                }}
                 isGov={isGov}
                 isAssignedBiz={isAssignedBiz}
                 onVerify={() => qc.invalidateQueries({ queryKey: ["project", code, "updates"] })}
@@ -759,6 +796,7 @@ function UpdateCard({
     verification_status: string;
     verifier_comment: string | null;
     business_response: string | null;
+    review_thread: ReviewThreadEntry[] | null;
     media_urls: string[] | null;
   };
   isGov: boolean;
@@ -789,17 +827,50 @@ function UpdateCard({
   const verify = async (status: "approved" | "rejected" | "info_requested") => {
     setLoading(true);
     const { data: s } = await supabase.auth.getSession();
+    const uid = s.session?.user.id ?? null;
+    // Append the officer's message to the thread so every question/objection is
+    // kept, not just the last one.
+    let thread = update.review_thread ?? [];
+    const text = comment.trim();
+    if (text) {
+      let author = "Government Officer";
+      if (uid) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", uid)
+          .maybeSingle();
+        author = prof?.full_name || author;
+      }
+      thread = [
+        ...thread,
+        {
+          role: "government",
+          kind:
+            status === "info_requested"
+              ? "info_request"
+              : status === "rejected"
+                ? "objection"
+                : "comment",
+          author,
+          message: text,
+          at: new Date().toISOString(),
+        },
+      ];
+    }
     const { error } = await supabase
       .from("progress_updates")
       .update({
         verification_status: status,
-        verifier_comment: comment || null,
-        verified_by: s.session?.user.id ?? null,
+        verifier_comment: text || null,
+        verified_by: uid,
         verified_at: new Date().toISOString(),
+        review_thread: thread as never,
       })
       .eq("id", update.id);
     setLoading(false);
     if (error) return toast.error(error.message);
+    setComment("");
     toast.success("Update reviewed");
     onVerify();
   };
@@ -845,16 +916,11 @@ function UpdateCard({
           ))}
         </div>
       )}
-      {update.verifier_comment && (
-        <div className="mt-3 rounded-md bg-muted/50 p-3 text-xs">
-          <b>Officer comment:</b> {update.verifier_comment}
-        </div>
-      )}
-      {update.business_response && (
-        <div className="mt-2 rounded-md bg-primary/5 p-3 text-xs">
-          <b>Business response:</b> {update.business_response}
-        </div>
-      )}
+      <ReviewThread
+        thread={update.review_thread ?? []}
+        legacyComment={update.verifier_comment}
+        legacyResponse={update.business_response}
+      />
 
       {isAssignedBiz && ["info_requested", "rejected"].includes(update.verification_status) && (
         <div className="mt-4 border-t pt-4">
@@ -926,16 +992,91 @@ function UpdateCard({
   );
 }
 
+const REVIEW_KIND_LABEL: Record<string, string> = {
+  info_request: "Information requested",
+  objection: "Objection",
+  comment: "Comment",
+  response: "Business response",
+};
+
+// Full back-and-forth on a progress update. Falls back to the legacy single
+// comment/response columns for updates created before threads existed.
+function ReviewThread({
+  thread,
+  legacyComment,
+  legacyResponse,
+}: {
+  thread: ReviewThreadEntry[];
+  legacyComment: string | null;
+  legacyResponse: string | null;
+}) {
+  const entries: ReviewThreadEntry[] =
+    thread.length > 0
+      ? thread
+      : [
+          ...(legacyComment
+            ? [
+                {
+                  role: "government" as const,
+                  kind: "comment",
+                  author: "Government Officer",
+                  message: legacyComment,
+                  at: "",
+                },
+              ]
+            : []),
+          ...(legacyResponse
+            ? [
+                {
+                  role: "business" as const,
+                  kind: "response",
+                  author: "Business",
+                  message: legacyResponse,
+                  at: "",
+                },
+              ]
+            : []),
+        ];
+  if (entries.length === 0) return null;
+  return (
+    <div className="mt-3 space-y-2">
+      {entries.map((e, i) => (
+        <div
+          key={i}
+          className={`rounded-md p-3 text-xs ${
+            e.role === "government" ? "bg-muted/50" : "bg-primary/5"
+          }`}
+        >
+          <div className="mb-1 flex flex-wrap items-center gap-2 text-muted-foreground">
+            <b className="text-foreground">{REVIEW_KIND_LABEL[e.kind] ?? e.kind}</b>
+            <span>·</span>
+            <span>{e.author}</span>
+            {e.at && (
+              <>
+                <span>·</span>
+                <span>{new Date(e.at).toLocaleString("en-IN")}</span>
+              </>
+            )}
+          </div>
+          <div className="text-foreground">{e.message}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ============================================================
 // Government Status Actions
 // ============================================================
 
 type ProjectLite = {
   id: string;
+  title: string;
   approval_status: string;
   project_status: string;
   assigned_business_id: string | null;
   government_department: string | null;
+  created_by: string | null;
 };
 
 const ACTION_META: Record<
@@ -977,9 +1118,36 @@ const ACTION_META: Record<
   request_modifications: {
     label: "Request modifications",
     title: "Request modifications from proposer",
-    description: "Ask the proposer to revise this project. State clearly what needs to change.",
+    description:
+      "Send this proposal back to the proposer for revision. It moves to “Needs Revision” and the proposer is notified with your requested changes.",
     icon: MessageSquareWarning,
     variant: "secondary",
+    requiresReason: true,
+  },
+  reopen: {
+    label: "Reopen for approval",
+    title: "Reopen rejected proposal",
+    description:
+      "Move this rejected proposal back to Under Approval for reconsideration. The proposer is notified.",
+    icon: RotateCcw,
+    variant: "outline",
+    requiresReason: false,
+  },
+  resubmit: {
+    label: "Resubmit for approval",
+    title: "Resubmit revised proposal",
+    description: "Send this revised proposal back to Under Approval for review.",
+    icon: RotateCcw,
+    variant: "default",
+    requiresReason: false,
+  },
+  decline: {
+    label: "Close / Decline project",
+    title: "Close / decline project",
+    description:
+      "Terminate this assigned project: the business is unassigned and the project is marked Rejected. A reason is mandatory. It can be reopened later.",
+    icon: Ban,
+    variant: "destructive",
     requiresReason: true,
   },
 };
@@ -995,13 +1163,23 @@ function StatusActionsPanel({
 }) {
   const [action, setAction] = useState<StatusAction | null>(null);
   const canApprove = project.approval_status === "under_approval";
+  // Raise Objection only applies to an approved project that has NOT been
+  // assigned to a business yet. Once assigned, use Close / Decline instead.
   const canRevert =
     project.approval_status === "approved" &&
+    !project.assigned_business_id &&
     !["completed", "archived"].includes(project.project_status);
-  const canReject = project.approval_status === "under_approval";
-  const canRequestMods =
+  // Close / Decline: terminate an assigned project (unassign + mark Rejected).
+  const canDecline =
+    !!project.assigned_business_id &&
     !["completed", "archived"].includes(project.project_status) &&
     project.approval_status !== "rejected";
+  const canReject = project.approval_status === "under_approval";
+  // Request modifications is an Under-Approval action now (it changes state);
+  // for already-approved projects, "Raise Objection" is the equivalent.
+  const canRequestMods = project.approval_status === "under_approval";
+  const canReopen = project.approval_status === "rejected";
+  const canResubmit = project.approval_status === "needs_revision";
   return (
     <>
       {canApprove && (
@@ -1022,10 +1200,28 @@ function StatusActionsPanel({
           Reject
         </Button>
       )}
+      {canDecline && (
+        <Button size="sm" variant="destructive" onClick={() => setAction("decline")}>
+          <Ban className="mr-1 h-4 w-4" />
+          Close / Decline
+        </Button>
+      )}
       {canRequestMods && (
         <Button size="sm" variant="secondary" onClick={() => setAction("request_modifications")}>
           <MessageSquareWarning className="mr-1 h-4 w-4" />
           Request modifications
+        </Button>
+      )}
+      {canResubmit && (
+        <Button size="sm" onClick={() => setAction("resubmit")}>
+          <RotateCcw className="mr-1 h-4 w-4" />
+          Resubmit for approval
+        </Button>
+      )}
+      {canReopen && (
+        <Button size="sm" variant="outline" onClick={() => setAction("reopen")}>
+          <RotateCcw className="mr-1 h-4 w-4" />
+          Reopen for approval
         </Button>
       )}
       {action && (
@@ -1058,11 +1254,15 @@ function StatusActionDialog({
   onDone: () => void;
 }) {
   const meta = ACTION_META[action];
-  const isAssignedRevert = action === "revert_to_under_approval" && !!project.assigned_business_id;
+  // Actions that terminate/pause work on a project that is currently assigned
+  // to a business need an explicit confirmation (the business is notified).
+  const needsAssignedConfirm =
+    !!project.assigned_business_id &&
+    (action === "revert_to_under_approval" || action === "decline");
   const [reason, setReason] = useState("");
   const [remarks, setRemarks] = useState("");
   const [department, setDepartment] = useState(project.government_department ?? "");
-  const [confirmed, setConfirmed] = useState(!isAssignedRevert);
+  const [confirmed, setConfirmed] = useState(!needsAssignedConfirm);
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
@@ -1070,7 +1270,7 @@ function StatusActionDialog({
       toast.error("Please provide a reason (at least 3 characters).");
       return;
     }
-    if (isAssignedRevert && !confirmed) {
+    if (needsAssignedConfirm && !confirmed) {
       toast.error("Please confirm this action.");
       return;
     }
@@ -1087,15 +1287,17 @@ function StatusActionDialog({
       .eq("id", uid)
       .maybeSingle();
 
-    const prevApproval = project.approval_status as "under_approval" | "approved" | "rejected";
+    const prevApproval = project.approval_status as
+      "under_approval" | "approved" | "rejected" | "needs_revision";
     const prevStatus = project.project_status as
       "proposed" | "approved" | "assigned" | "in_progress" | "completed" | "archived";
 
     const update: Partial<{
-      approval_status: "under_approval" | "approved" | "rejected";
+      approval_status: "under_approval" | "approved" | "rejected" | "needs_revision";
       project_status:
         "proposed" | "approved" | "assigned" | "in_progress" | "completed" | "archived";
       pending_department: string | null;
+      assigned_business_id: string | null;
     }> = {};
     let newApproval = prevApproval;
     let newStatus = prevStatus;
@@ -1117,7 +1319,22 @@ function StatusActionDialog({
       newApproval = "rejected";
       update.approval_status = newApproval;
     } else if (action === "request_modifications") {
-      // Status stays; a history entry captures the ask.
+      // Send back to the proposer for revision as a distinct review state.
+      newApproval = "needs_revision";
+      update.approval_status = newApproval;
+    } else if (action === "reopen" || action === "resubmit") {
+      // Rejected → reconsider, or revised proposal → back into the queue.
+      newApproval = "under_approval";
+      newStatus = "proposed";
+      update.approval_status = newApproval;
+      update.project_status = newStatus;
+    } else if (action === "decline") {
+      // Terminate an assigned project: unassign the business and mark Rejected.
+      newApproval = "rejected";
+      newStatus = "proposed";
+      update.approval_status = newApproval;
+      update.project_status = newStatus;
+      update.assigned_business_id = null;
     }
 
     if (Object.keys(update).length > 0) {
@@ -1146,14 +1363,54 @@ function StatusActionDialog({
       return toast.error(histErr.message);
     }
 
-    // Notify the assigned business when a live project is reverted.
-    if (isAssignedRevert && businessOwnerId) {
+    const title = project.title || "your project";
+
+    // Notify the (previously) assigned business when a live project is reverted
+    // or declined.
+    if (businessOwnerId && (action === "revert_to_under_approval" || action === "decline")) {
       await supabase.from("notifications").insert({
         user_id: businessOwnerId,
-        type: "project_reverted",
+        type: action === "decline" ? "project_declined" : "project_reverted",
         project_id: project.id,
-        message: `Project has been moved back to Under Approval. Reason: ${reason.trim()}`,
+        message:
+          action === "decline"
+            ? `Project “${title}” has been closed/declined by the authority. Reason: ${reason.trim()}`
+            : `Project has been moved back to Under Approval. Reason: ${reason.trim()}`,
       });
+    }
+
+    // Notify the proposer (project creator) of review outcomes — skip if the
+    // officer is acting on their own proposal (no point self-notifying).
+    const notifyCreator = async (type: string, message: string) => {
+      if (project.created_by && project.created_by !== uid) {
+        await supabase.from("notifications").insert({
+          user_id: project.created_by,
+          type,
+          project_id: project.id,
+          message,
+        });
+      }
+    };
+    if (action === "reject") {
+      await notifyCreator(
+        "project_rejected",
+        `Proposal “${title}” was rejected. Reason: ${reason.trim()}`,
+      );
+    } else if (action === "request_modifications") {
+      await notifyCreator(
+        "project_needs_revision",
+        `Modifications requested on “${title}”. ${reason.trim()}`,
+      );
+    } else if (action === "reopen") {
+      await notifyCreator(
+        "project_reopened",
+        `Proposal “${title}” has been reopened for approval.`,
+      );
+    } else if (action === "decline") {
+      await notifyCreator(
+        "project_declined",
+        `Project “${title}” was closed/declined. Reason: ${reason.trim()}`,
+      );
     }
 
     setLoading(false);
@@ -1174,17 +1431,19 @@ function StatusActionDialog({
           <DialogDescription>{meta.description}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          {isAssignedRevert && (
+          {needsAssignedConfirm && (
             <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-xs">
-              <b>This project is currently assigned to a business.</b> Moving it back to Under
-              Approval will notify the assigned business that execution is temporarily paused.
+              <b>This project is currently assigned to a business.</b>{" "}
+              {action === "decline"
+                ? "Closing/declining it will unassign the business, stop execution, and mark the project Rejected. The business will be notified."
+                : "Moving it back to Under Approval will notify the assigned business that execution is temporarily paused."}
               <label className="mt-2 flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={confirmed}
                   onChange={(e) => setConfirmed(e.target.checked)}
                 />
-                <span>I confirm this reversion and understand the business will be notified.</span>
+                <span>I confirm this action and understand the business will be notified.</span>
               </label>
             </div>
           )}

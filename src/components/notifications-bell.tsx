@@ -38,13 +38,18 @@ export function NotificationsBell() {
   const items = data ?? [];
   const unread = items.filter((n) => !n.read).length;
 
+  const invalidateNotifs = () => {
+    qc.invalidateQueries({ queryKey: ["notifications-feed"] });
+    // Keep the per-project tile badges in sync (same rows).
+    qc.invalidateQueries({ queryKey: ["notifications", "unread-by-project"] });
+  };
   const markRead = async (id: string) => {
     await supabase.from("notifications").update({ read: true }).eq("id", id);
-    qc.invalidateQueries({ queryKey: ["notifications-feed"] });
+    invalidateNotifs();
   };
   const markAll = async () => {
     await supabase.from("notifications").update({ read: true }).eq("read", false);
-    qc.invalidateQueries({ queryKey: ["notifications-feed"] });
+    invalidateNotifs();
   };
 
   return (
