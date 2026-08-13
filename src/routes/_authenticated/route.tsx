@@ -1,8 +1,10 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
-import { NotificationsBell } from "@/components/notifications-bell";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -25,19 +27,33 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
+  const { signOut } = useAuth();
+
   return (
     <SidebarProvider>
+      {/* min-w-0 on the column so wide content (tables, the district map) is
+          constrained by the remaining space rather than pushing the page
+          wider — without it the sticky header would scroll sideways too. */}
       <div className="flex min-h-screen w-full bg-muted/20">
         <AppSidebar />
-        <div className="flex flex-1 flex-col">
-          <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
-            <SidebarTrigger />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+            {/* The trigger lives here rather than inside the sidebar: below
+                md the sidebar is an off-canvas sheet, so a trigger placed
+                within it would be unreachable once closed. */}
+            <SidebarTrigger className="hover:bg-primary/10 hover:text-primary" />
             <div className="text-sm font-semibold">CER Portal</div>
-            <div className="ml-auto">
-              <NotificationsBell />
-            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={signOut}
+              className="ml-auto gap-2 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+            >
+              <LogOut className="h-4 w-4 text-muted-foreground" />
+              <span className="hidden sm:inline">Sign out</span>
+            </Button>
           </header>
-          <main className="flex-1 p-6">
+          <main className="min-w-0 flex-1 p-6">
             <Outlet />
           </main>
         </div>

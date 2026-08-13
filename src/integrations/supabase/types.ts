@@ -505,7 +505,7 @@ export type Database = {
         Returns: undefined;
       };
       respond_to_review: {
-        Args: { _response: string; _update_id: string };
+        Args: { _response: string; _update_id: string; _media?: string[] };
         Returns: undefined;
       };
     };
