@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/use-auth";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { statusLabel } from "@/lib/haryana";
+import { verificationLabel } from "@/lib/haryana";
 import { ClipboardCheck, Clock } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/review-queue")({
@@ -105,7 +105,7 @@ function ReviewQueuePage() {
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-2">
-                    <Badge variant="outline">{statusLabel(r.verification_status)}</Badge>
+                    <Badge variant="outline">{verificationLabel(r.verification_status)}</Badge>
                     {deadline && (
                       <div
                         className={`flex items-center gap-1 text-xs ${overdue ? "text-destructive" : "text-muted-foreground"}`}

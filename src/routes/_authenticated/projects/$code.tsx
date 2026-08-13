@@ -26,7 +26,15 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { formatINR, statusLabel, MILESTONES, milestonePercent } from "@/lib/haryana";
+import {
+  formatINR,
+  statusLabel,
+  verificationLabel,
+  MILESTONES,
+  milestonePercent,
+} from "@/lib/haryana";
+import { MediaGallery } from "@/components/media-gallery";
+import { uploadProjectMedia, MAX_MEDIA_FILES } from "@/lib/upload-media";
 import { toast } from "sonner";
 import {
   MapPin,
@@ -50,6 +58,8 @@ type ReviewThreadEntry = {
   author: string;
   message: string;
   at: string;
+  /** Files attached to this specific reply (absent on older entries). */
+  media?: string[];
 };
 
 type StatusAction =
@@ -282,10 +292,22 @@ function ProjectDetail() {
               onDone={() => qc.invalidateQueries({ queryKey: ["project", code, "updates"] })}
             />
           )}
+          {/* Every update ever filed, newest first and explicitly numbered.
+              Nothing is replaced by a later filing — the count and the "#n of
+              N" label make that visible, since a stack of similar-looking
+              cards otherwise reads as though the newest overwrote the rest. */}
+          {(updates ?? []).length > 0 && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <History className="h-3.5 w-3.5" />
+              {updates!.length} update{updates!.length === 1 ? "" : "s"} on record · newest first
+            </div>
+          )}
           <div className="space-y-3">
-            {(updates ?? []).map((u) => (
+            {(updates ?? []).map((u, i) => (
               <UpdateCard
                 key={u.id}
+                index={(updates ?? []).length - i}
+                total={(updates ?? []).length}
                 update={{
                   ...u,
                   review_thread: (u.review_thread ?? null) as ReviewThreadEntry[] | null,
@@ -687,19 +709,12 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
       return;
     }
 
-    const urls: string[] = [];
-    for (const f of files) {
-      const path = `${uid}/${projectId}/${Date.now()}-${f.name}`;
-      const { error } = await supabase.storage.from("project-media").upload(path, f);
-      if (error) {
-        toast.error(error.message);
-        continue;
-      }
-      const { data: signed } = await supabase.storage
-        .from("project-media")
-        .createSignedUrl(path, 60 * 60 * 24 * 365);
-      if (signed?.signedUrl) urls.push(signed.signedUrl);
-    }
+    const urls = await uploadProjectMedia({
+      files,
+      userId: uid,
+      projectId,
+      onError: (f, m) => toast.error(`${f.name}: ${m}`),
+    });
 
     const { error } = await supabase.from("progress_updates").insert({
       project_id: projectId,
@@ -759,12 +774,12 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
             />
           </div>
           <div>
-            <Label>Photos / documents (up to 10)</Label>
+            <Label>Photos / documents (up to {MAX_MEDIA_FILES})</Label>
             <Input
               type="file"
               multiple
               accept="image/*,application/pdf"
-              onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 10))}
+              onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_MEDIA_FILES))}
             />
             {files.length > 0 && (
               <p className="mt-1 text-xs text-muted-foreground">{files.length} file(s) selected</p>
@@ -783,12 +798,18 @@ function SubmitUpdate({ projectId, onDone }: { projectId: string; onDone: () => 
 
 function UpdateCard({
   update,
+  index,
+  total,
   isGov,
   isAssignedBiz,
   onVerify,
 }: {
+  /** Position in the stack, counting up from the oldest filing. */
+  index: number;
+  total: number;
   update: {
     id: string;
+    project_id: string;
     milestone: string;
     description: string;
     progress_percent: number;
@@ -807,20 +828,40 @@ function UpdateCard({
   const [loading, setLoading] = useState(false);
   const [respondOpen, setRespondOpen] = useState(false);
   const [response, setResponse] = useState("");
+  const [replyFiles, setReplyFiles] = useState<File[]>([]);
   const [responding, setResponding] = useState(false);
 
   const respond = async () => {
     if (!response.trim()) return toast.error("Please enter a response");
     setResponding(true);
+
+    const { data: s } = await supabase.auth.getSession();
+    const uid = s.session?.user.id;
+    if (!uid) {
+      setResponding(false);
+      return toast.error("Not authenticated.");
+    }
+
+    const media = replyFiles.length
+      ? await uploadProjectMedia({
+          files: replyFiles,
+          userId: uid,
+          projectId: update.project_id,
+          onError: (f, m) => toast.error(`${f.name}: ${m}`),
+        })
+      : [];
+
     const { error } = await supabase.rpc("respond_to_review", {
       _update_id: update.id,
       _response: response.trim(),
+      _media: media,
     });
     setResponding(false);
     if (error) return toast.error(error.message);
     toast.success("Response submitted");
     setRespondOpen(false);
     setResponse("");
+    setReplyFiles([]);
     onVerify();
   };
 
@@ -862,7 +903,11 @@ function UpdateCard({
       .from("progress_updates")
       .update({
         verification_status: status,
-        verifier_comment: text || null,
+        // Only overwrite when the officer actually wrote something. Sending
+        // `text || null` wiped the standing objection the moment anyone
+        // approved with an empty box — on pre-thread updates that column is
+        // the only copy of the message, so the exchange was lost outright.
+        ...(text ? { verifier_comment: text } : {}),
         verified_by: uid,
         verified_at: new Date().toISOString(),
         review_thread: thread as never,
@@ -888,7 +933,10 @@ function UpdateCard({
     <Card className={`p-5 ${cls}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
+              #{index} of {total}
+            </span>
             <Badge>{update.milestone}</Badge>
             <span className="text-xs text-muted-foreground">
               {new Date(update.update_date).toLocaleDateString("en-IN")}
@@ -899,21 +947,14 @@ function UpdateCard({
             Progress: {update.progress_percent}%
           </div>
         </div>
-        <Badge variant="outline">{statusLabel(update.verification_status)}</Badge>
+        <Badge variant="outline">{verificationLabel(update.verification_status)}</Badge>
       </div>
       {(update.media_urls ?? []).length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {(update.media_urls ?? []).map((u, i) => (
-            <a
-              key={i}
-              href={u}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-primary underline"
-            >
-              Attachment {i + 1}
-            </a>
-          ))}
+        <div className="mt-3">
+          <div className="mb-1.5 text-xs font-medium text-muted-foreground">
+            Evidence ({(update.media_urls ?? []).length})
+          </div>
+          <MediaGallery urls={update.media_urls ?? []} />
         </div>
       )}
       <ReviewThread
@@ -938,12 +979,30 @@ function UpdateCard({
                   review it and close the request.
                 </DialogDescription>
               </DialogHeader>
-              <Textarea
-                rows={4}
-                value={response}
-                onChange={(e) => setResponse(e.target.value)}
-                placeholder="Your response…"
-              />
+              <div className="space-y-3">
+                <Textarea
+                  rows={4}
+                  value={response}
+                  onChange={(e) => setResponse(e.target.value)}
+                  placeholder="Your response…"
+                />
+                <div>
+                  <Label>Attach photos / documents (up to {MAX_MEDIA_FILES})</Label>
+                  <Input
+                    type="file"
+                    multiple
+                    accept="image/*,application/pdf"
+                    onChange={(e) =>
+                      setReplyFiles(Array.from(e.target.files ?? []).slice(0, MAX_MEDIA_FILES))
+                    }
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {replyFiles.length > 0
+                      ? `${replyFiles.length} file(s) selected`
+                      : "Added to this update's evidence — earlier attachments are kept."}
+                  </p>
+                </div>
+              </div>
               <DialogFooter>
                 <Button onClick={respond} disabled={responding || !response.trim()}>
                   {responding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Submit response
@@ -1059,6 +1118,9 @@ function ReviewThread({
             )}
           </div>
           <div className="text-foreground">{e.message}</div>
+          {/* Evidence that arrived with this reply, shown in place so it is
+              clear which message it answers. */}
+          {(e.media ?? []).length > 0 && <MediaGallery urls={e.media ?? []} className="mt-2" />}
         </div>
       ))}
     </div>

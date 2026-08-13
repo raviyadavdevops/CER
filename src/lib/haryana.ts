@@ -116,3 +116,24 @@ export function formatINR(n: number | null | undefined): string {
 export function statusLabel(s: string) {
   return s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+/**
+ * Label for a progress update's `verification_status`.
+ *
+ * These are NOT the same words as a project's approval status. A reviewer who
+ * pushes back on an update raises an *objection* — the update is not
+ * "Rejected", and calling it that reads as though the work was thrown out.
+ * The database value stays `rejected` for compatibility; only the wording the
+ * proponent sees changes.
+ */
+const VERIFICATION_LABEL: Record<string, string> = {
+  pending: "Awaiting Review",
+  approved: "Verified",
+  auto_approved: "Auto-approved",
+  rejected: "Objection Raised",
+  info_requested: "Information Requested",
+};
+
+export function verificationLabel(s: string): string {
+  return VERIFICATION_LABEL[s] ?? statusLabel(s);
+}
